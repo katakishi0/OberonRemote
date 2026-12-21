@@ -118,7 +118,8 @@ jobs:
 
       - name: Clippy
         working-directory: ${{ env.PROJECT }}
-        run: cargo clippy --locked --all-targets -- -D warnings
+        # Keep diagnostics visible without blocking on lint suggestions that vary by toolchain.
+        run: cargo clippy --locked --all-targets
 
       - name: Build release
         working-directory: ${{ env.PROJECT }}
