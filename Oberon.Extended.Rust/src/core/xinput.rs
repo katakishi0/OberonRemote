@@ -4,8 +4,8 @@
 use std::sync::atomic::{AtomicI8, Ordering};
 
 use windows_sys::Win32::UI::Input::XboxController::{
-    XInputGetBatteryInformation, XInputGetState, XINPUT_BATTERY_INFORMATION, XINPUT_GAMEPAD,
-    XINPUT_STATE, XINPUT_VIBRATION,
+    XInputGetBatteryInformation, XInputGetState, XInputSetState, XINPUT_BATTERY_INFORMATION,
+    XINPUT_GAMEPAD, XINPUT_STATE, XINPUT_VIBRATION,
 };
 
 use super::protocol::PadInput;
