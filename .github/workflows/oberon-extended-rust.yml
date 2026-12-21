@@ -3,6 +3,7 @@ name: Oberon Extended Rust
 on:
   push:
     branches: [main, source/katakishi0-clean]
+    tags: ['v*']
     paths:
       - 'Oberon.Extended.Rust/**'
       - 'README.md'
@@ -195,10 +196,27 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          for file in \
+            Oberon_Extended_Rust_Portable_Windows_x64.zip \
+            Oberon_Extended_Rust_Setup_Windows_x64.exe \
+            Oberon_Extended_Rust_Portable_Linux_x64.zip; do
+            source=$(find dist -type f -name "$file" -print -quit)
+            if [ -z "$source" ]; then
+              echo "Missing release asset: $file" >&2
+              find dist -type f -print >&2
+              exit 1
+            fi
+            cp "$source" "release-assets/$file"
+          done
+          ls -lh release-assets
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/Oberon_Extended_Rust_Portable_Windows_x64.zip
-            dist/Oberon_Extended_Rust_Setup_Windows_x64.exe
-            dist/Oberon_Extended_Rust_Portable_Linux_x64.zip
+            release-assets/Oberon_Extended_Rust_Portable_Windows_x64.zip
+            release-assets/Oberon_Extended_Rust_Setup_Windows_x64.exe
+            release-assets/Oberon_Extended_Rust_Portable_Linux_x64.zip
