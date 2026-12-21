@@ -1,0 +1,61 @@
+[package]
+name = "oberon-extended"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Oberon Remote Extended - Rust edition: send your PC game controller to the Oberon Remote Input app on Xbox"
+license = "MS-RL"
+authors = ["katakishi0 and Oberon Remote contributors"]
+repository = "https://github.com/katakishi0/OberonRemote"
+build = "build.rs"
+
+[lib]
+name = "oberon_extended"
+path = "src/lib.rs"
+
+[[bin]]
+name = "oberon-extended"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = [
+    "glow",
+    "default_fonts",
+    "x11",
+    "wayland",
+    "clipboard",
+    "links",
+] }
+egui = "0.38.1"
+gilrs = "0.11.2"
+tungstenite = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+parking_lot = "0.12"
+if-addrs = "0.16"
+ureq = { version = "3", features = ["json"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+gethostname = "1"
+dirs = "6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_XboxController",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_SystemInformation",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tungstenite = "0.30"

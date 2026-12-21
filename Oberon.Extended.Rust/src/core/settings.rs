@@ -1,0 +1,248 @@
+//! Persisted user preferences (`%APPDATA%\OberonExtendedRust\settings.json` on Windows).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use super::protocol::{InputOptions, DEFAULT_PORT};
+use super::virtual_pad::ACTIONS;
+use super::XboxMode;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum Lang {
+    #[default]
+    Pt,
+    En,
+}
+
+impl Lang {
+    pub fn pick(self, pt: &'static str, en: &'static str) -> &'static str {
+        match self {
+            Lang::Pt => pt,
+            Lang::En => en,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ThemeId {
+    #[default]
+    XboxGreen,
+    Midnight,
+    Obsidian,
+    Ember,
+    Frost,
+}
+
+impl ThemeId {
+    pub const ALL: [ThemeId; 5] = [
+        ThemeId::XboxGreen,
+        ThemeId::Midnight,
+        ThemeId::Obsidian,
+        ThemeId::Ember,
+        ThemeId::Frost,
+    ];
+
+    pub fn name(self) -> (&'static str, &'static str) {
+        match self {
+            ThemeId::XboxGreen => ("Xbox Verde", "Xbox Green"),
+            ThemeId::Midnight => ("Meia-noite", "Midnight"),
+            ThemeId::Obsidian => ("Obsidiana", "Obsidian"),
+            ThemeId::Ember => ("Brasa", "Ember"),
+            ThemeId::Frost => ("Gelo", "Frost"),
+        }
+    }
+
+    pub fn parse(name: &str) -> Option<ThemeId> {
+        Some(match name.to_ascii_lowercase().as_str() {
+            "xbox" | "xboxgreen" | "green" | "verde" => ThemeId::XboxGreen,
+            "midnight" | "meia-noite" | "meianoite" => ThemeId::Midnight,
+            "obsidian" | "obsidiana" => ThemeId::Obsidian,
+            "ember" | "brasa" => ThemeId::Ember,
+            "frost" | "gelo" => ThemeId::Frost,
+            _ => return None,
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KeyMap {
+    keys: BTreeMap<String, u16>,
+}
+
+impl Default for KeyMap {
+    fn default() -> Self {
+        Self {
+            keys: ACTIONS
+                .iter()
+                .map(|a| (a.id.to_string(), a.default))
+                .collect(),
+        }
+    }
+}
+
+impl KeyMap {
+    pub fn get(&self, id: &str) -> u16 {
+        self.keys.get(id).copied().unwrap_or(0)
+    }
+
+    pub fn set(&mut self, id: &str, vk: u16) {
+        self.keys.insert(id.to_string(), vk);
+    }
+
+    /// Fills missing entries so settings from older versions keep working.
+    fn complete(&mut self) {
+        for a in ACTIONS {
+            self.keys.entry(a.id.to_string()).or_insert(a.default);
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub lang: Lang,
+    pub theme: ThemeId,
+    /// `None` = theme default accent.
+    pub accent: Option<[u8; 3]>,
+    pub bind_ip: String,
+    pub port: u16,
+    pub autostart_server: bool,
+    pub poll_hz: u32,
+    pub deadzone: f32,
+    pub sensitivity: f32,
+    pub swap_ab: bool,
+    pub swap_xy: bool,
+    pub invert_left_y: bool,
+    pub invert_right_y: bool,
+    pub vibration: bool,
+    pub turbo_a: bool,
+    pub turbo_b: bool,
+    pub turbo_hz: u32,
+    pub virtual_enabled: bool,
+    pub mouse_aim: bool,
+    pub xbox_mode: XboxMode,
+    pub keymap: KeyMap,
+    pub animations: bool,
+    pub show_logs_home: bool,
+    pub reduce_motion: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            lang: Lang::default(),
+            theme: ThemeId::default(),
+            accent: None,
+            bind_ip: "0.0.0.0".into(),
+            port: DEFAULT_PORT,
+            autostart_server: true,
+            poll_hz: 120,
+            deadzone: 0.10,
+            sensitivity: 1.0,
+            swap_ab: false,
+            swap_xy: false,
+            invert_left_y: false,
+            invert_right_y: false,
+            vibration: true,
+            turbo_a: false,
+            turbo_b: false,
+            turbo_hz: 8,
+            virtual_enabled: false,
+            mouse_aim: false,
+            xbox_mode: XboxMode::Auto,
+            keymap: KeyMap::default(),
+            animations: true,
+            show_logs_home: true,
+            reduce_motion: false,
+        }
+    }
+}
+
+impl Settings {
+    pub fn input_options(&self) -> InputOptions {
+        InputOptions {
+            poll_hz: self.poll_hz,
+            deadzone: self.deadzone,
+            swap_ab: self.swap_ab,
+            swap_xy: self.swap_xy,
+            invert_left_y: self.invert_left_y,
+            invert_right_y: self.invert_right_y,
+            vibration: self.vibration,
+            turbo_a: self.turbo_a,
+            turbo_b: self.turbo_b,
+            turbo_hz: self.turbo_hz,
+            sensitivity: self.sensitivity,
+        }
+    }
+
+    pub fn dir() -> PathBuf {
+        dirs::config_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("OberonExtendedRust")
+    }
+
+    pub fn path() -> PathBuf {
+        Self::dir().join("settings.json")
+    }
+
+    pub fn load() -> Self {
+        match std::fs::read_to_string(Self::path()) {
+            Ok(text) => match serde_json::from_str::<Settings>(&text) {
+                Ok(mut s) => {
+                    s.keymap.complete();
+                    s.port = s.port.clamp(1, 65535);
+                    s.poll_hz = if matches!(s.poll_hz, 60 | 120 | 250) {
+                        s.poll_hz
+                    } else {
+                        120
+                    };
+                    s.deadzone = s.deadzone.clamp(0.0, 0.35);
+                    s.sensitivity = s.sensitivity.clamp(0.5, 1.5);
+                    s.turbo_hz = s.turbo_hz.clamp(2, 15);
+                    s
+                }
+                Err(e) => {
+                    eprintln!("settings.json inválido ({e}); usando padrões.");
+                    Settings::default()
+                }
+            },
+            Err(_) => Settings::default(),
+        }
+    }
+
+    pub fn save(&self) {
+        let dir = Self::dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let path = Self::path();
+        let tmp = path.with_extension("json.tmp");
+        if let Ok(text) = serde_json::to_string_pretty(self) {
+            if std::fs::write(&tmp, text).is_ok() {
+                let _ = std::fs::rename(tmp, path);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roundtrip_and_defaults() {
+        let s = Settings {
+            deadzone: 0.2,
+            ..Default::default()
+        };
+        let text = serde_json::to_string(&s).unwrap();
+        let back: Settings = serde_json::from_str(&text).unwrap();
+        assert_eq!(s, back);
+        assert_eq!(back.keymap.get("move_up"), b'W' as u16);
+        assert_eq!(back.keymap.get("a"), b'J' as u16);
+        assert_eq!(back.keymap.get("lt"), 1);
+        let partial: Settings = serde_json::from_str(r#"{"deadzone":0.3}"#).unwrap();
+        assert_eq!(partial.deadzone, 0.3);
+        assert_eq!(partial.port, DEFAULT_PORT);
+    }
+}

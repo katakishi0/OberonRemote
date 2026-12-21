@@ -1,0 +1,575 @@
+//! Settings: appearance, controller tuning, rapid-fire, network and dashboard.
+
+use egui::{
+    pos2, vec2, Align2, Color32, CornerRadius, Layout, Rect, Sense, Stroke, StrokeKind, Ui,
+};
+
+use crate::app::{App, Modal};
+use crate::core::settings::{Lang, ThemeId};
+use crate::ui::fonts;
+use crate::ui::icons::{draw as draw_icon, Icon};
+use crate::ui::theme::{palette, Palette, ACCENTS};
+use crate::ui::widgets::{
+    button_sized, segmented, setting_row, slider, toggle, ButtonKind, SliderSpec,
+};
+use crate::ui::{header, page_scroll};
+
+pub fn show(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let title = lang.pick("Configurações", "Settings").to_string();
+    let subtitle = lang
+        .pick(
+            "Personalize aparência, controles e rede.",
+            "Customize appearance, controllers and network.",
+        )
+        .to_string();
+    page_scroll(ui, |ui| {
+        header(ui, app, "Preferências", &title, &subtitle);
+        appearance(app, ui);
+        ui.add_space(14.0);
+        controller(app, ui);
+        ui.add_space(14.0);
+        turbo(app, ui);
+        ui.add_space(14.0);
+        network(app, ui);
+        ui.add_space(14.0);
+        dashboard(app, ui);
+        ui.add_space(20.0);
+        ui.horizontal(|ui| {
+            if button_sized(
+                ui,
+                &p,
+                lang.pick("Restaurar configurações padrão", "Restore default settings"),
+                Some(Icon::Refresh),
+                ButtonKind::Danger,
+                None,
+                true,
+            )
+            .clicked()
+            {
+                app.open_modal(Modal::RestoreDefaults);
+            }
+        });
+    });
+}
+
+fn section_card<R>(
+    p: &Palette,
+    ui: &mut Ui,
+    kicker: &str,
+    title: &str,
+    text: &str,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let width = ui.available_width();
+    let mut result = None;
+    crate::ui::widgets::card_show(ui, p, |ui| {
+        ui.set_width((width - 40.0).max(40.0));
+        crate::ui::widgets::kicker(ui, p, kicker);
+        crate::ui::widgets::title(ui, p, title, 19.0);
+        if !text.is_empty() {
+            ui.label(
+                egui::RichText::new(text)
+                    .font(fonts::medium(12.5))
+                    .color(p.dim),
+            );
+        }
+        ui.add_space(10.0);
+        result = Some(add(ui));
+    });
+    result.expect("section content")
+}
+
+fn appearance(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let time = app.time;
+    let mut new_theme = None;
+    let mut new_accent: Option<Option<[u8; 3]>> = None;
+    let mut lang_choice = if app.settings.lang == Lang::Pt { 0 } else { 1 };
+    let mut reduce = app.settings.reduce_motion;
+    let current_theme = app.settings.theme;
+    let current_accent = app.settings.accent;
+    let kicker = lang.pick("Aparência", "Appearance");
+    let title = lang.pick("Tema e cores", "Theme & colors");
+    let text = lang.pick(
+        "Escolha uma paleta e uma cor de destaque.",
+        "Pick a palette and an accent color.",
+    );
+    section_card(&p, ui, kicker, title, text, |ui| {
+        let gap = 10.0;
+        let cols = 5;
+        let cell = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            for theme in ThemeId::ALL {
+                let id = ui.scope_id().with(("theme", theme as usize));
+                let (rect, resp) = ui.allocate_exact_size(vec2(cell, 92.0), Sense::click());
+                let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                let selected = theme == current_theme;
+                let hover = ui
+                    .ctx()
+                    .animate_bool_with_time(id.with("h"), resp.hovered(), 0.15);
+                let sel = ui
+                    .ctx()
+                    .animate_bool_with_time(id.with("s"), selected, 0.25);
+                let preview = palette(theme, None);
+                let painter = ui.painter();
+                let r = rect.shrink(2.0 + (1.0 - sel) * 1.0);
+                painter.rect_filled(r, CornerRadius::same(14), preview.bg);
+                painter.rect_stroke(
+                    r,
+                    CornerRadius::same(14),
+                    Stroke::new(
+                        1.0 + sel * 1.5,
+                        Palette::mix(p.border_strong, p.accent, sel),
+                    ),
+                    StrokeKind::Inside,
+                );
+                let inner = r.shrink(10.0);
+                let card_rect = Rect::from_min_size(
+                    inner.left_top() + vec2(0.0, 6.0),
+                    vec2(inner.width() * 0.62, 12.0),
+                );
+                painter.rect_filled(card_rect, CornerRadius::same(4), preview.card);
+                painter.rect_filled(
+                    Rect::from_min_size(
+                        card_rect.left_bottom() + vec2(0.0, 6.0),
+                        vec2(inner.width() * 0.4, 8.0),
+                    ),
+                    CornerRadius::same(3),
+                    preview.card_alt,
+                );
+                let dot = pos2(r.right() - 20.0, r.top() + 20.0);
+                if sel > 0.01 {
+                    painter.circle_filled(
+                        dot,
+                        9.0 + sel * 2.0,
+                        Palette::with_alpha(preview.accent, 0.25 * sel),
+                    );
+                }
+                painter.circle_filled(dot, 7.0, preview.accent);
+                let (name_pt, name_en) = theme.name();
+                painter.text(
+                    pos2(inner.left(), r.bottom() - 18.0),
+                    Align2::LEFT_CENTER,
+                    lang.pick(name_pt, name_en),
+                    fonts::semibold(12.0),
+                    preview.text,
+                );
+                if hover > 0.01 {
+                    painter.rect_stroke(
+                        r,
+                        CornerRadius::same(14),
+                        Stroke::new(1.0, Palette::with_alpha(p.accent, 0.3 * hover)),
+                        StrokeKind::Inside,
+                    );
+                }
+                if resp.clicked() {
+                    new_theme = Some(theme);
+                }
+            }
+        });
+        ui.add_space(16.0);
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new(lang.pick("Cor de destaque", "Accent color"))
+                    .font(fonts::semibold(13.5))
+                    .color(p.text),
+            );
+            ui.add_space(8.0);
+            for (i, (name_pt, name_en, rgb)) in ACCENTS.iter().enumerate() {
+                let id = ui.scope_id().with(("accent", i));
+                let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
+                let resp = resp
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(lang.pick(name_pt, name_en));
+                let color = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+                let selected =
+                    current_accent == Some(*rgb) || (current_accent.is_none() && p.accent == color);
+                let sel = ui
+                    .ctx()
+                    .animate_bool_with_time(id.with("s"), selected, 0.25);
+                let hover = ui
+                    .ctx()
+                    .animate_bool_with_time(id.with("h"), resp.hovered(), 0.12);
+                let c = rect.center();
+                let painter = ui.painter();
+                if sel > 0.01 {
+                    painter.circle_stroke(c, 15.0, Stroke::new(2.0, color));
+                }
+                painter.circle_filled(c, 10.0 + hover * 1.5 - sel * 2.0, color);
+                if selected {
+                    draw_icon(
+                        painter,
+                        Rect::from_center_size(c, vec2(10.0, 10.0)),
+                        Icon::Check,
+                        Color32::BLACK,
+                        2.0,
+                    );
+                }
+                if resp.clicked() {
+                    new_accent = Some(Some(*rgb));
+                }
+            }
+            let id = ui.scope_id().with("accent-auto");
+            let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::click());
+            let resp = resp
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(lang.pick("Padrão do tema", "Theme default"));
+            let c = rect.center();
+            let selected = current_accent.is_none();
+            let sel = ui.ctx().animate_bool_with_time(id, selected, 0.25);
+            ui.painter().circle_stroke(
+                c,
+                15.0 - (1.0 - sel) * 2.0,
+                Stroke::new(1.5, if selected { p.accent } else { p.faint }),
+            );
+            draw_icon(
+                ui.painter(),
+                Rect::from_center_size(c, vec2(13.0, 13.0)),
+                Icon::Refresh,
+                if selected { p.accent } else { p.faint },
+                1.5,
+            );
+            if resp.clicked() {
+                new_accent = Some(None);
+            }
+        });
+        ui.add_space(14.0);
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new(lang.pick("Idioma", "Language"))
+                    .font(fonts::semibold(13.5))
+                    .color(p.text),
+            );
+            ui.add_space(8.0);
+            let before = lang_choice;
+            segmented(
+                ui,
+                &p,
+                ui.scope_id().with("lang"),
+                &mut lang_choice,
+                &["Português", "English"],
+                200.0,
+            );
+            if lang_choice != before {
+                app.set_lang(if lang_choice == 0 { Lang::Pt } else { Lang::En });
+            }
+        });
+        ui.add_space(6.0);
+        if toggle(ui, &p, ui.scope_id().with("reduce-motion"), &mut reduce).changed() {
+            app.settings.reduce_motion = reduce;
+            app.mark_dirty();
+        }
+        ui.label(
+            egui::RichText::new(lang.pick(
+                "  Reduzir movimento (fundo estático, transições instantâneas)",
+                "  Reduce motion (static background, instant transitions)",
+            ))
+            .font(fonts::medium(13.0))
+            .color(p.dim),
+        );
+        let _ = time;
+    });
+    if let Some(theme) = new_theme {
+        if theme != app.settings.theme {
+            app.settings.theme = theme;
+            app.settings.accent = None;
+            app.mark_dirty();
+        }
+    }
+    if let Some(accent) = new_accent {
+        app.settings.accent = accent;
+        app.mark_dirty();
+    }
+}
+
+fn controller(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut s = app.settings.clone();
+    let kicker = lang.pick("Controle", "Controller");
+    let title = lang.pick("Ajustes do analógico", "Stick tuning");
+    let text = lang.pick(
+        "Zona morta, sensibilidade e inversão dos analógicos.",
+        "Deadzone, sensitivity and stick inversion.",
+    );
+    section_card(&p, ui, kicker, title, text, |ui| {
+        let mut deadzone = s.deadzone;
+        slider(
+            ui,
+            &p,
+            ui.scope_id().with("deadzone"),
+            SliderSpec {
+                label: lang.pick("Zona morta", "Deadzone"),
+                value: &mut deadzone,
+                range: 0.0..=0.35,
+                format: Box::new(|v| format!("{:.0}%", v * 100.0)),
+            },
+        );
+        s.deadzone = deadzone;
+        let mut sens = s.sensitivity;
+        slider(
+            ui,
+            &p,
+            ui.scope_id().with("sens"),
+            SliderSpec {
+                label: lang.pick("Sensibilidade", "Sensitivity"),
+                value: &mut sens,
+                range: 0.5..=1.5,
+                format: Box::new(|v| format!("{:.2}x", v)),
+            },
+        );
+        s.sensitivity = sens;
+        ui.add_space(6.0);
+        let rows = [
+            (
+                lang.pick("Trocar A e B", "Swap A and B"),
+                lang.pick("Para layouts Nintendo", "For Nintendo layouts"),
+                s.swap_ab,
+            ),
+            (
+                lang.pick("Trocar X e Y", "Swap X and Y"),
+                lang.pick("Para layouts Nintendo", "For Nintendo layouts"),
+                s.swap_xy,
+            ),
+            (
+                lang.pick("Inverter Y do analógico esquerdo", "Invert left stick Y"),
+                "",
+                s.invert_left_y,
+            ),
+            (
+                lang.pick("Inverter Y do analógico direito", "Invert right stick Y"),
+                "",
+                s.invert_right_y,
+            ),
+            (
+                lang.pick("Vibração", "Vibration"),
+                lang.pick(
+                    "Repasse o rumble da Xbox para o controle",
+                    "Forward Xbox rumble to the pad",
+                ),
+                s.vibration,
+            ),
+        ];
+        for (i, (label, desc, value)) in rows.iter().enumerate() {
+            let mut v = *value;
+            setting_row(ui, &p, label, desc, |ui| {
+                toggle(ui, &p, ui.scope_id().with(("ctl", i)), &mut v)
+            });
+            match i {
+                0 => s.swap_ab = v,
+                1 => s.swap_xy = v,
+                2 => s.invert_left_y = v,
+                3 => s.invert_right_y = v,
+                _ => s.vibration = v,
+            }
+        }
+        let mut hz = match s.poll_hz {
+            60 => 0,
+            250 => 2,
+            _ => 1,
+        };
+        let before = hz;
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Taxa de captura", "Poll rate"),
+            lang.pick(
+                "Quantas vezes por segundo o controle é lido",
+                "How many times per second the pad is read",
+            ),
+            |ui| {
+                segmented(
+                    ui,
+                    &p,
+                    ui.scope_id().with("hz"),
+                    &mut hz,
+                    &["60 Hz", "120 Hz", "250 Hz"],
+                    230.0,
+                );
+            },
+        );
+        if hz != before {
+            s.poll_hz = [60, 120, 250][hz];
+        }
+    });
+    if s != app.settings {
+        app.settings = s;
+        app.mark_dirty();
+    }
+}
+
+fn turbo(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut s = app.settings.clone();
+    let kicker = lang.pick("Acessibilidade", "Accessibility");
+    let title = lang.pick("Disparo rápido (turbo)", "Rapid fire (turbo)");
+    let text = lang.pick(
+        "Solta e pressiona o botão automaticamente. Desligado por padrão.",
+        "Releases and presses the button automatically. Off by default.",
+    );
+    section_card(&p, ui, kicker, title, text, |ui| {
+        for (i, (label, value)) in [
+            (lang.pick("Turbo no botão A", "Turbo on A"), s.turbo_a),
+            (lang.pick("Turbo no botão B", "Turbo on B"), s.turbo_b),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut v = *value;
+            setting_row(ui, &p, label, "", |ui| {
+                toggle(ui, &p, ui.scope_id().with(("turbo", i)), &mut v)
+            });
+            if i == 0 {
+                s.turbo_a = v;
+            } else {
+                s.turbo_b = v;
+            }
+        }
+        let mut hz = s.turbo_hz as f32;
+        slider(
+            ui,
+            &p,
+            ui.scope_id().with("turbo-hz"),
+            SliderSpec {
+                label: lang.pick("Velocidade", "Rate"),
+                value: &mut hz,
+                range: 2.0..=15.0,
+                format: Box::new(|v| format!("{v:.0} Hz")),
+            },
+        );
+        s.turbo_hz = hz.round() as u32;
+    });
+    if s != app.settings {
+        app.settings = s;
+        app.mark_dirty();
+    }
+}
+
+fn network(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut autostart = app.settings.autostart_server;
+    let mut port = app.settings.port as i32;
+    let mut changed_port = None;
+    let kicker = lang.pick("Rede", "Network");
+    let title = lang.pick("Servidor", "Server");
+    let text = lang.pick(
+        "Porta, interface de escuta e inicialização.",
+        "Port, listening interface and start-up.",
+    );
+    section_card(&p, ui, kicker, title, text, |ui| {
+        setting_row(ui, &p, lang.pick("Porta", "Port"), "26401", |ui| {
+            let resp = ui.add(
+                egui::DragValue::new(&mut port)
+                    .range(1..=65535)
+                    .speed(1)
+                    .custom_formatter(|n, _| format!("{}", n as u16)),
+            );
+            if resp.changed() {
+                changed_port = Some(port as u16);
+            }
+        });
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Escutar em", "Listen on"),
+            lang.pick(
+                "Use uma interface da rede local",
+                "Use a local network interface",
+            ),
+            |ui| {
+                super::home::bind_ip_picker(app, ui);
+            },
+        );
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Iniciar servidor ao abrir", "Start server on launch"),
+            "",
+            |ui| toggle(ui, &p, ui.scope_id().with("autostart"), &mut autostart),
+        );
+    });
+    if autostart != app.settings.autostart_server {
+        app.settings.autostart_server = autostart;
+        app.mark_dirty();
+    }
+    if let Some(port) = changed_port {
+        if port != app.settings.port {
+            app.settings.port = port;
+            app.mark_dirty();
+            if app.is_running() {
+                app.stop_server();
+                app.start_server();
+            }
+        }
+    }
+}
+
+fn dashboard(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut logs = app.settings.show_logs_home;
+    let kicker = lang.pick("Painel", "Dashboard");
+    let title = lang.pick("Itens exibidos", "Visible items");
+    section_card(&p, ui, kicker, title, "", |ui| {
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Mostrar registro na Início", "Show log on Home"),
+            "",
+            |ui| toggle(ui, &p, ui.scope_id().with("logs-home"), &mut logs),
+        );
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            if button_sized(
+                ui,
+                &p,
+                lang.pick("Abrir pasta de configurações", "Open settings folder"),
+                Some(Icon::External),
+                ButtonKind::Ghost,
+                None,
+                true,
+            )
+            .clicked()
+            {
+                let path = crate::core::settings::Settings::dir();
+                let _ = std::fs::create_dir_all(&path);
+                let _ = open_path(&path);
+            }
+        });
+    });
+    if logs != app.settings.show_logs_home {
+        app.settings.show_logs_home = logs;
+        app.mark_dirty();
+    }
+    let _ = Layout::left_to_right(egui::Align::Center);
+}
+
+pub fn open_path(path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+}

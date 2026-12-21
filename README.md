@@ -73,6 +73,16 @@ The interface supports multiple palettes, including Xbox Green and Xbox Light. E
 
 **Want to start over?** Go to **Settings** and choose **Restore default settings**. This resets your saved preferences and the app can be reopened with its defaults.
 
+
+## Rust edition (Oberon.Extended.Rust)
+
+The same app rewritten in Rust with a new UI, realistic digital controllers (Xbox,
+DualSense, Switch Pro) that glow when pressed, a vibration test (short / long / pulses)
+and support for **in-game rumble** sent by the Xbox. See
+[Oberon.Extended.Rust/README.md](Oberon.Extended.Rust/README.md). Windows builds
+(portable ZIP + installer) and a Linux build are produced by
+`.github/workflows/oberon-extended-rust.yml`.
+
 ## Credits and license
 
 - **Original project:** [SamsidParty](https://github.com/SamsidParty/OberonRemote) and contributors, including [SamarthMP](https://github.com/SamarthMP).
