@@ -175,14 +175,14 @@ jobs:
           if (!(Test-Path $inno)) { throw 'Inno Setup compiler missing' }
           & $inno "/DProductVersion=$env:VERSION" Oberon.Extended.Rust/Installer/Oberon_Extended_Rust.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
-          if (!(Test-Path 'artifacts/Installer/Oberon_Extended_Rust_Setup_Windows_x64.exe')) { throw 'Installer output missing' }
+          if (!(Test-Path 'Oberon.Extended.Rust/artifacts/Installer/Oberon_Extended_Rust_Setup_Windows_x64.exe')) { throw 'Installer output missing' }
 
       - uses: actions/upload-artifact@v4
         with:
           name: oberon-extended-rust-windows
           path: |
             Oberon.Extended.Rust/artifacts/Distribution/Oberon_Extended_Rust_Portable_Windows_x64.zip
-            artifacts/Installer/Oberon_Extended_Rust_Setup_Windows_x64.exe
+            Oberon.Extended.Rust/artifacts/Installer/Oberon_Extended_Rust_Setup_Windows_x64.exe
           if-no-files-found: error
 
   release:
