@@ -112,6 +112,10 @@ fn request_returns_latest_packet_and_rumble_reaches_state() {
     let got = h.state.rumble();
     assert_eq!(&got[..4], &[200, 120, 0, 0]);
     assert_eq!(h.state.requests(), 3);
+    let deadline = Instant::now() + Duration::from_millis(250);
+    while h.state.responses() < 3 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(2));
+    }
     assert_eq!(h.state.responses(), 3);
 }
 
