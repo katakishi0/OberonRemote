@@ -3,6 +3,7 @@
 //! ephemeral port and a tungstenite client plays the role of the Xbox.
 
 use std::net::{Ipv4Addr, TcpListener};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use oberon_extended::core::protocol::{
@@ -12,6 +13,8 @@ use oberon_extended::core::server::{Server, ServerState};
 use oberon_extended::core::{EventBus, LogBus, TestPattern};
 use tungstenite::Message;
 
+static NETWORK_TEST_LOCK: Mutex<()> = Mutex::new(());
+
 fn free_port() -> u16 {
     let l = TcpListener::bind("127.0.0.1:0").expect("bind ephemeral");
     l.local_addr().unwrap().port()
@@ -20,10 +23,16 @@ fn free_port() -> u16 {
 struct Harness {
     server: Server,
     state: std::sync::Arc<ServerState>,
+    _serial: MutexGuard<'static, ()>,
 }
 
 impl Harness {
     fn start() -> (Self, tungstenite::WebSocket<std::net::TcpStream>) {
+        // Each test selects then releases an ephemeral port before Server binds it.
+        // Keep network tests serialized to prevent Windows runner port races.
+        let serial = NETWORK_TEST_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let state = ServerState::new();
         let port = free_port();
         let server = Server::start(
@@ -35,7 +44,14 @@ impl Harness {
         )
         .expect("server start");
         let ws = connect(port);
-        (Self { server, state }, ws)
+        (
+            Self {
+                server,
+                state,
+                _serial: serial,
+            },
+            ws,
+        )
     }
 }
 
