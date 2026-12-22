@@ -39,7 +39,7 @@ Allow Oberon Extended through the Windows firewall on private networks if prompt
 | Feature | Description |
 | --- | --- |
 | **Rust desktop app** | The primary edition, built with Rust, `eframe`, and `egui`. Available for Windows and Linux x64. |
-| **Controller input** | Reads compatible Xbox, PlayStation, Nintendo Switch Pro, and other PC gamepads. |
+| **Controller input** | Reads compatible Xbox, PlayStation, Nintendo Switch Pro, and other PC gamepads. On Windows, Xbox capture prefers XInput by default to keep working while minimized; the option can be disabled in Settings. |
 | **Live controller display** | Shows digital Xbox, DualSense, and Switch Pro layouts. Sticks and triggers move, and pressed buttons light up. |
 | **Vibration test** | Test supported local controllers with short, long, and pulse patterns. |
 | **In-game rumble** | Forwards vibration requests from Xbox games to the local controller when the device and driver support force feedback. |
@@ -56,7 +56,7 @@ Allow Oberon Extended through the Windows firewall on private networks if prompt
 
 ### Controller detection
 
-The Rust edition uses `gilrs` for gamepad input and uses XInput as a Windows fallback for compatible Xbox controllers. Available devices and features depend on the controller, operating system, and driver.
+The Rust edition uses `gilrs` for gamepad input and XInput for compatible Xbox controllers on Windows. **Continue controller input in the background** is enabled by default and keeps XInput polling active while the window is minimized or unfocused. Turn it off in Settings to restore automatic backend selection. Other gamepads continue to use `gilrs`, and manually selected backends are respected. LT/RT remain analog triggers and are not treated as LB/RB bumpers.
 
 On Linux, in-game rumble requires a gamepad driver that exposes force feedback. Some Xbox controllers need a driver such as `xpad` or `xpadneo` with force-feedback support.
 
@@ -68,7 +68,7 @@ Open **Experimental** to enable virtual keyboard and mouse input and customize t
 
 **The Xbox cannot connect:** Confirm that both devices are on the same network, that the PC address is reachable from the Xbox, and that the firewall allows Oberon Extended on private networks.
 
-**The controller does not appear:** Check that the operating system recognizes it, then reconnect it by USB or Bluetooth. On Windows, compatible Xbox controllers can use the XInput fallback.
+**The controller does not appear:** Check that the operating system recognizes it, then reconnect it by USB or Bluetooth. On Windows, compatible Xbox controllers use XInput by default; disable background capture in Settings if you need automatic backend selection instead.
 
 **Rumble does not work:** The controller and its driver must support force feedback. On Linux, check that the driver exposes rumble support. Rumble from the Xbox is silenced while the server is paused or when requests stop arriving.
 

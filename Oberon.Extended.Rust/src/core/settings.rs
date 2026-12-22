@@ -123,6 +123,7 @@ pub struct Settings {
     pub virtual_enabled: bool,
     pub mouse_aim: bool,
     pub xbox_mode: XboxMode,
+    pub background_xinput: bool,
     pub keymap: KeyMap,
     pub animations: bool,
     pub show_logs_home: bool,
@@ -152,6 +153,7 @@ impl Default for Settings {
             virtual_enabled: false,
             mouse_aim: false,
             xbox_mode: XboxMode::Auto,
+            background_xinput: true,
             keymap: KeyMap::default(),
             animations: true,
             show_logs_home: true,
@@ -244,5 +246,8 @@ mod tests {
         let partial: Settings = serde_json::from_str(r#"{"deadzone":0.3}"#).unwrap();
         assert_eq!(partial.deadzone, 0.3);
         assert_eq!(partial.port, DEFAULT_PORT);
+        assert!(partial.background_xinput);
+        let disabled: Settings = serde_json::from_str(r#"{"background_xinput":false}"#).unwrap();
+        assert!(!disabled.background_xinput);
     }
 }

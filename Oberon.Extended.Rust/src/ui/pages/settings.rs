@@ -367,6 +367,30 @@ fn controller(app: &mut App, ui: &mut Ui) {
                 _ => s.vibration = v,
             }
         }
+        if cfg!(windows) {
+            let mut background_xinput = s.background_xinput;
+            setting_row(
+                ui,
+                &p,
+                lang.pick(
+                    "Continuar captura em segundo plano",
+                    "Keep capture active in the background",
+                ),
+                lang.pick(
+                    "Prioriza XInput para controles Xbox no Windows",
+                    "Prefer XInput for Xbox controllers on Windows",
+                ),
+                |ui| {
+                    toggle(
+                        ui,
+                        &p,
+                        ui.scope_id().with("background-xinput"),
+                        &mut background_xinput,
+                    )
+                },
+            );
+            s.background_xinput = background_xinput;
+        }
         let mut hz = match s.poll_hz {
             60 => 0,
             250 => 2,

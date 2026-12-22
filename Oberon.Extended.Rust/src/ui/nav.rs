@@ -33,15 +33,20 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     );
 
     let pad = 16.0;
+    let compact = height < 580.0;
+    let very_compact = height < 460.0;
+    let brand_height = if compact { 36.0 } else { 44.0 };
+    let brand_top = if compact { 10.0 } else { 20.0 };
     // Brand
     let brand = Rect::from_min_size(
-        pos2(rect.left() + pad, rect.top() + 20.0),
-        vec2(width - pad * 2.0, 44.0),
+        pos2(rect.left() + pad, rect.top() + brand_top),
+        vec2(width - pad * 2.0, brand_height),
     );
     if let Some(logo) = app.logo.as_ref() {
+        let logo_size = if compact { 32.0 } else { 40.0 };
         let lr = Rect::from_center_size(
             pos2(brand.left() + 20.0, brand.center().y),
-            vec2(40.0, 40.0),
+            vec2(logo_size, logo_size),
         );
         painter.image(
             logo.id(),
@@ -78,16 +83,32 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         p.accent,
     );
 
-    let items_top = brand.bottom() + 26.0;
+    let item_h = if very_compact {
+        27.0
+    } else if compact {
+        34.0
+    } else {
+        ITEM_H
+    };
+    let item_gap = if very_compact {
+        1.0
+    } else if compact {
+        2.0
+    } else {
+        GAP
+    };
+    let items_top = brand.bottom() + if compact { 10.0 } else { 26.0 };
+    let page_count = Page::ALL.len() as f32;
+    let list_height = item_h * page_count + item_gap * (page_count - 1.0);
     let list_rect = Rect::from_min_size(
         pos2(rect.left() + pad * 0.75, items_top),
-        vec2(width - pad * 1.5, ITEM_H * 7.0 + GAP * 6.0),
+        vec2(width - pad * 1.5, list_height),
     );
     let _ = ui.interact(list_rect, ui.scope_id().with("nav-list"), Sense::hover());
 
     // Spring indicator
     let index = start_page_index(app.page);
-    let target = items_top + index * (ITEM_H + GAP);
+    let target = items_top + index * (item_h + item_gap);
     if !app.nav_initialized {
         app.nav_initialized = true;
         app.nav_spring.value = target;
@@ -96,7 +117,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     app.nav_spring.step(target, app.dt, 520.0, 36.0);
     let pill = Rect::from_min_size(
         pos2(list_rect.left(), app.nav_spring.value),
-        vec2(list_rect.width(), ITEM_H),
+        vec2(list_rect.width(), item_h),
     );
     painter.rect_filled(
         pill,
@@ -114,8 +135,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         StrokeKind::Inside,
     );
     let bar = Rect::from_min_size(
-        pos2(pill.left() + 1.0, pill.top() + 10.0),
-        vec2(3.0, ITEM_H - 20.0),
+        pos2(
+            pill.left() + 1.0,
+            pill.top() + if compact { 7.0 } else { 10.0 },
+        ),
+        vec2(3.0, item_h - if compact { 14.0 } else { 20.0 }),
     );
     painter.rect_filled(bar, CornerRadius::same(2), p.accent);
 
@@ -123,8 +147,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let mut clicked = None;
     for (i, page) in Page::ALL.iter().enumerate() {
         let item_rect = Rect::from_min_size(
-            pos2(list_rect.left(), items_top + i as f32 * (ITEM_H + GAP)),
-            vec2(list_rect.width(), ITEM_H),
+            pos2(list_rect.left(), items_top + i as f32 * (item_h + item_gap)),
+            vec2(list_rect.width(), item_h),
         );
         let response = ui.interact(
             item_rect,
@@ -178,7 +202,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
     // Bottom server card
     let card = Rect::from_min_size(
-        pos2(rect.left() + pad * 0.75, rect.bottom() - 116.0),
+        pos2(rect.left() + pad * 0.75, rect.bottom() - 154.0),
         vec2(list_rect.width(), 92.0),
     );
     let running = app.is_running();

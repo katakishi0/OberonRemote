@@ -189,6 +189,8 @@ impl App {
             .and_then(|p| p.settings_override.clone())
             .unwrap_or_else(Settings::load);
         let rt = Runtime::new(demo);
+        rt.background_xinput
+            .store(settings.background_xinput, Ordering::Relaxed);
         crate::ui::fonts::install(&cc.egui_ctx);
         let theme_key = (settings.theme, settings.accent);
         let palette = palette(settings.theme, settings.accent);
@@ -408,6 +410,9 @@ impl App {
         self.rt
             .mouse_aim
             .store(self.settings.mouse_aim, Ordering::Relaxed);
+        self.rt
+            .background_xinput
+            .store(self.settings.background_xinput, Ordering::Relaxed);
         self.rt.xbox_mode.store(
             match self.settings.xbox_mode {
                 crate::core::XboxMode::Auto => 0,
@@ -587,7 +592,13 @@ impl App {
 
     fn frame_ui(&mut self, ui: &mut egui::Ui) {
         let p = self.palette;
-        ui::background::paint(ui, &p, self.time, self.settings.reduce_motion);
+        ui::background::paint(
+            ui,
+            &p,
+            self.time,
+            self.settings.reduce_motion,
+            self.settings.theme == ThemeId::XboxGreen,
+        );
         let width = ui.available_width();
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(ui.max_rect()));
         child.set_width(width);

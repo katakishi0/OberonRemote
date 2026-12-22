@@ -22,15 +22,17 @@ fn blob(painter: &Painter, center: egui::Pos2, radius: f32, color: Color32, stre
     }
 }
 
-pub fn paint(ui: &Ui, p: &Palette, time: f64, reduce_motion: bool) {
+pub fn paint(ui: &Ui, p: &Palette, time: f64, reduce_motion: bool, emphasize_green: bool) {
     let rect = ui.max_rect();
     let painter = ui.painter().clone();
     painter.rect_filled(rect, CornerRadius::ZERO, p.bg);
     let t = if reduce_motion { 0.0 } else { time };
-    let strength = if p.light { 0.55 } else { 1.0 };
+    let intensity = if emphasize_green { 1.5 } else { 1.0 };
+    let travel = if emphasize_green { 1.35 } else { 1.0 };
+    let strength = (if p.light { 0.55 } else { 1.0 }) * intensity;
     let a = pos2(
-        rect.left() + rect.width() * (0.78 + (t * 0.05).sin() as f32 * 0.06),
-        rect.top() + rect.height() * (0.12 + (t * 0.07).cos() as f32 * 0.05),
+        rect.left() + rect.width() * (0.78 + (t * 0.05).sin() as f32 * 0.06 * travel),
+        rect.top() + rect.height() * (0.12 + (t * 0.07).cos() as f32 * 0.05 * travel),
     );
     blob(
         &painter,
@@ -40,8 +42,8 @@ pub fn paint(ui: &Ui, p: &Palette, time: f64, reduce_motion: bool) {
         strength,
     );
     let b = pos2(
-        rect.left() + rect.width() * (0.35 + (t * 0.04 + 2.0).sin() as f32 * 0.08),
-        rect.top() + rect.height() * (0.95 + (t * 0.06).cos() as f32 * 0.04),
+        rect.left() + rect.width() * (0.35 + (t * 0.04 + 2.0).sin() as f32 * 0.08 * travel),
+        rect.top() + rect.height() * (0.95 + (t * 0.06).cos() as f32 * 0.04 * travel),
     );
     blob(
         &painter,

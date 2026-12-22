@@ -92,6 +92,23 @@ fn run(rt: Arc<Runtime>) {
         let rumble = rt.server.rumble();
         let mut packet = neutral_packet();
         let mut views: [PadView; SLOTS] = Default::default();
+        #[cfg(windows)]
+        let xinput_priority = prefers_xinput_backend(
+            rt.xbox_mode.load(Ordering::Relaxed),
+            rt.background_xinput.load(Ordering::Relaxed),
+        );
+        #[cfg(not(windows))]
+        let xinput_priority = false;
+        #[cfg(windows)]
+        let xinput_count = rt
+            .status
+            .read()
+            .xinput_available
+            .iter()
+            .filter(|available| **available)
+            .count();
+        #[cfg(not(windows))]
+        let xinput_count = 0;
 
         // --- gilrs events (hotplug) ---------------------------------------
         let mut events = Vec::new();
@@ -105,8 +122,11 @@ fn run(rt: Arc<Runtime>) {
                 match event {
                     EventType::Connected => {
                         let gp = gilrs.gamepad(ev_id);
+                        let family = family_of(gp.name(), gp.os_name(), gp.vendor_id());
+                        if xinput_priority && family == Family::Xbox && xinput_count > 0 {
+                            continue;
+                        }
                         if let Some(slot) = first_free(&slots) {
-                            let family = family_of(gp.name(), gp.os_name(), gp.vendor_id());
                             slots[slot] = Slot {
                                 pad: Some(ev_id),
                                 name: gp.name().to_string(),
@@ -134,10 +154,24 @@ fn run(rt: Arc<Runtime>) {
                 }
             }
             // Pads already present at startup.
+            let mut xbox_seen = 0usize;
             for (id, gp) in gilrs.gamepads() {
-                if gp.is_connected() && !slots.iter().any(|s| s.pad == Some(id)) {
+                if !gp.is_connected() {
+                    continue;
+                }
+                let family = family_of(gp.name(), gp.os_name(), gp.vendor_id());
+                if family == Family::Xbox {
+                    let duplicate_xinput = xinput_priority && xbox_seen < xinput_count;
+                    xbox_seen += 1;
+                    if duplicate_xinput {
+                        if let Some(slot) = slots.iter().position(|s| s.pad == Some(id)) {
+                            slots[slot] = Slot::default();
+                        }
+                        continue;
+                    }
+                }
+                if !slots.iter().any(|s| s.pad == Some(id)) {
                     if let Some(slot) = first_free(&slots) {
-                        let family = family_of(gp.name(), gp.os_name(), gp.vendor_id());
                         let name = gp.name().to_string();
                         slots[slot] = Slot {
                             pad: Some(id),
@@ -362,11 +396,18 @@ fn power_of(info: PowerInfo) -> String {
     }
 }
 
+fn normalized_trigger(axis_value: f32, button_value: Option<f32>) -> i16 {
+    let value = axis_value.max(button_value.unwrap_or(0.0)).clamp(0.0, 1.0);
+    (value * 32767.0).round() as i16
+}
+
 /// Reads a gilrs gamepad into SDL-ordered `PadInput`.
 pub fn read_gilrs(gp: &gilrs::Gamepad) -> PadInput {
     let axis = |a: Axis| gp.value(a).clamp(-1.0, 1.0);
     let to16 = |v: f32| (v * 32767.0).round().clamp(-32767.0, 32767.0) as i16;
-    let trig = |v: f32| (v.max(0.0) * 32767.0).round().clamp(0.0, 32767.0) as i16;
+    let trig = |axis_value: f32, button: Button| {
+        normalized_trigger(axis_value, gp.button_data(button).map(|data| data.value()))
+    };
     // gilrs: Y positive points up. SDL: Y positive points down.
     let pressed = |b: Button| gp.button_data(b).is_some_and(|d| d.is_pressed());
     let mut buttons = 0u32;
@@ -384,8 +425,9 @@ pub fn read_gilrs(gp: &gilrs::Gamepad) -> PadInput {
     set(6, Button::Start);
     set(7, Button::LeftThumb);
     set(8, Button::RightThumb);
-    set(9, Button::LeftTrigger2);
-    set(10, Button::RightTrigger2);
+    // gilrs uses Left/RightTrigger for the shoulder buttons and Trigger2 for LT/RT.
+    set(9, Button::LeftTrigger);
+    set(10, Button::RightTrigger);
     set(11, Button::DPadUp);
     set(12, Button::DPadDown);
     set(13, Button::DPadLeft);
@@ -395,8 +437,8 @@ pub fn read_gilrs(gp: &gilrs::Gamepad) -> PadInput {
         to16(-axis(Axis::LeftStickY)),
         to16(axis(Axis::RightStickX)),
         to16(-axis(Axis::RightStickY)),
-        trig(axis(Axis::LeftZ)),
-        trig(axis(Axis::RightZ)),
+        trig(axis(Axis::LeftZ), Button::LeftTrigger2),
+        trig(axis(Axis::RightZ), Button::RightTrigger2),
         buttons,
     )
 }
@@ -497,7 +539,6 @@ fn apply_xinput_rumble(index: usize, slot: &mut Slot, values: &[u8], enabled: bo
 
 #[cfg(windows)]
 fn xinput_scan(rt: &Arc<Runtime>, slots: &mut [Slot; SLOTS]) {
-    let mode = mode_of(rt);
     let mut available = [false; SLOTS];
     let mut states = [None; SLOTS];
     for i in 0..SLOTS {
@@ -509,10 +550,16 @@ fn xinput_scan(rt: &Arc<Runtime>, slots: &mut [Slot; SLOTS]) {
         status.xinput_available = available;
         status.xinput_driver = super::xinput::driver().to_string();
     }
-    // Auto mode: only fall back when gilrs has nothing connected. PreferXInput
-    // takes XInput pads even when gilrs already sees them.
+    // In Auto, background capture opts Xbox pads into native XInput. Other
+    // gilrs pads remain untouched; duplicate Xbox gilrs slots are replaced.
     let gilrs_pads = slots.iter().filter(|s| s.pad.is_some()).count();
-    let allow = mode != XboxMode::SdlOnly && (mode == XboxMode::PreferXInput || gilrs_pads == 0);
+    let background_capture = rt.background_xinput.load(Ordering::Relaxed);
+    let priority = prefers_xinput_backend(rt.xbox_mode.load(Ordering::Relaxed), background_capture);
+    let allow = should_use_xinput(
+        rt.xbox_mode.load(Ordering::Relaxed),
+        background_capture,
+        gilrs_pads,
+    );
     for i in 0..SLOTS {
         if !available[i] || !allow {
             if let Some(slot) = slots.iter().position(|s| s.xinput == Some(i)) {
@@ -524,7 +571,15 @@ fn xinput_scan(rt: &Arc<Runtime>, slots: &mut [Slot; SLOTS]) {
         if slots.iter().any(|s| s.xinput == Some(i)) {
             continue;
         }
-        if let Some(slot) = first_free(slots) {
+        let slot = if priority {
+            slots
+                .iter()
+                .position(|s| s.pad.is_some() && s.family == Family::Xbox && s.xinput.is_none())
+                .or_else(|| first_free(slots))
+        } else {
+            first_free(slots)
+        };
+        if let Some(slot) = slot {
             slots[slot] = Slot {
                 xinput: Some(i),
                 name: "Xbox Wireless Controller".into(),
@@ -554,6 +609,14 @@ fn mode_of(rt: &Arc<Runtime>) -> XboxMode {
         2 => XboxMode::SdlOnly,
         _ => XboxMode::Auto,
     }
+}
+
+fn prefers_xinput_backend(mode: u8, background_capture: bool) -> bool {
+    mode == 1 || (mode == 0 && background_capture)
+}
+
+fn should_use_xinput(mode: u8, background_capture: bool, gilrs_pads: usize) -> bool {
+    mode != 2 && (prefers_xinput_backend(mode, background_capture) || gilrs_pads == 0)
 }
 
 fn xinput_driver() -> String {
@@ -636,5 +699,38 @@ fn spawn_demo(rt: Arc<Runtime>) {
         *rt.pads.write() = views;
         rt.server.publish(packet);
         thread::sleep(Duration::from_millis(8));
+    }
+}
+
+#[cfg(test)]
+mod backend_selection_tests {
+    use super::{normalized_trigger, prefers_xinput_backend, should_use_xinput};
+
+    #[test]
+    fn gilrs_trigger_sources_produce_analog_values_without_becoming_bumpers() {
+        assert_eq!(normalized_trigger(0.5, Some(0.0)), 16384);
+        assert_eq!(normalized_trigger(0.0, Some(0.75)), 24575);
+        assert_eq!(normalized_trigger(-0.5, None), 0);
+    }
+
+    #[test]
+    fn auto_uses_xinput_for_background_capture_even_when_gilrs_sees_a_pad() {
+        assert!(prefers_xinput_backend(0, true));
+        assert!(should_use_xinput(0, true, 1));
+    }
+
+    #[test]
+    fn disabling_background_capture_restores_auto_fallback_behavior() {
+        assert!(!prefers_xinput_backend(0, false));
+        assert!(!should_use_xinput(0, false, 1));
+        assert!(should_use_xinput(0, false, 0));
+    }
+
+    #[test]
+    fn manual_backend_choices_take_precedence() {
+        assert!(prefers_xinput_backend(1, false));
+        assert!(should_use_xinput(1, false, 1));
+        assert!(!prefers_xinput_backend(2, true));
+        assert!(!should_use_xinput(2, true, 0));
     }
 }

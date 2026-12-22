@@ -128,7 +128,7 @@ fn main() -> eframe::Result<()> {
         .with_title("Oberon Remote Extended")
         .with_app_id("oberon-extended")
         .with_inner_size(args.size)
-        .with_min_inner_size([1040.0, 640.0]);
+        .with_min_inner_size([1040.0, 540.0]);
     if let Some(icon) = app::window_icon() {
         viewport = viewport.with_icon(icon);
     }
