@@ -125,7 +125,18 @@ fn card(
         },
     };
     painter.add(sh.as_shape(rect, CornerRadius::same(crate::ui::theme::RADIUS)));
-    painter.rect_filled(rect, CornerRadius::same(crate::ui::theme::RADIUS), p.card);
+    painter.rect_filled(
+        rect,
+        CornerRadius::same(crate::ui::theme::RADIUS),
+        Palette::with_alpha(
+            p.card,
+            if p.light {
+                224.0 / 255.0
+            } else {
+                238.0 / 255.0
+            },
+        ),
+    );
     let fam_color = family_color(view.family, &p);
     let border_color = if view.connected {
         Palette::mix(p.border, fam_color, 0.45)

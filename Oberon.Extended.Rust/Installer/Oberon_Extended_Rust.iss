@@ -2,7 +2,7 @@
 ; Built by .github/workflows/oberon-extended-rust.yml after `cargo build --release`.
 #define ProductName "Oberon Remote Extended (Rust)"
 #ifndef ProductVersion
-  #define ProductVersion "1.1.0"
+  #define ProductVersion "1.2.0"
 #endif
 
 [Setup]

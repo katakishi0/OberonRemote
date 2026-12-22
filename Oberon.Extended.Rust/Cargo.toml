@@ -1,6 +1,6 @@
 [package]
 name = "oberon-extended"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Oberon Remote Extended - Rust edition: send your PC game controller to the Oberon Remote Input app on Xbox"

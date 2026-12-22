@@ -15,7 +15,16 @@ use super::theme::{Palette, RADIUS};
 
 pub fn card(p: &Palette) -> egui::Frame {
     egui::Frame::new()
-        .fill(p.card)
+        // Alpha lets the softly animated background show through: a light-weight
+        // frosted-glass approximation that works with the current egui renderer.
+        .fill(Palette::with_alpha(
+            p.card,
+            if p.light {
+                224.0 / 255.0
+            } else {
+                238.0 / 255.0
+            },
+        ))
         .stroke(Stroke::new(1.0, p.border))
         .corner_radius(CornerRadius::same(RADIUS))
         .inner_margin(egui::Margin::same(20))
@@ -79,6 +88,32 @@ pub fn tiny_label(ui: &mut Ui, p: &Palette, text: &str) -> Response {
             .font(fonts::medium(12.0))
             .color(p.faint),
     )
+}
+
+/// Compact, keyboard-focusable information control for settings hints.
+pub fn info_button(ui: &mut Ui, p: &Palette, tooltip: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
+    let response = response
+        .on_hover_cursor(egui::CursorIcon::Help)
+        .on_hover_text(tooltip);
+    if response.has_focus() && !response.hovered() {
+        response.show_tooltip_text(tooltip);
+    }
+    let color = if response.hovered() || response.has_focus() {
+        p.accent
+    } else {
+        p.faint
+    };
+    ui.painter()
+        .circle_stroke(rect.center(), 7.5, Stroke::new(1.2, color));
+    ui.painter().text(
+        rect.center() + vec2(0.0, -0.2),
+        Align2::CENTER_CENTER,
+        "i",
+        fonts::semibold(10.0),
+        color,
+    );
+    response
 }
 
 fn ring(painter: &egui::Painter, center: egui::Pos2, r: f32, color: Color32, width: f32) {
@@ -413,6 +448,7 @@ pub fn chip(
 
 pub struct SliderSpec<'a> {
     pub label: &'a str,
+    pub help: Option<&'a str>,
     pub value: &'a mut f32,
     pub range: std::ops::RangeInclusive<f32>,
     pub format: Box<dyn Fn(f32) -> String + 'a>,
@@ -422,6 +458,7 @@ pub struct SliderSpec<'a> {
 pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Response {
     let SliderSpec {
         label,
+        help,
         value,
         range,
         format,
@@ -429,6 +466,9 @@ pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Respons
     let width = ui.available_width().clamp(140.0, 320.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 46.0), Sense::click_and_drag());
     let mut resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if let Some(help) = help {
+        resp = resp.on_hover_text(help);
+    }
     let (min, max) = (*range.start(), *range.end());
     if resp.is_pointer_button_down_on() {
         if let Some(pos) = resp.interact_pointer_pos() {
@@ -468,6 +508,24 @@ pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Respons
         fonts::medium(13.0),
         p.dim,
     );
+    if help.is_some() {
+        let label_width = painter
+            .layout_no_wrap(label.to_owned(), fonts::medium(13.0), p.dim)
+            .size()
+            .x;
+        let center = pos2(
+            (label_rect.left() + label_width + 12.0).min(label_rect.right() - 8.0),
+            label_rect.center().y,
+        );
+        painter.circle_stroke(center, 6.5, Stroke::new(1.0, p.accent));
+        painter.text(
+            center + vec2(0.0, -0.2),
+            Align2::CENTER_CENTER,
+            "i",
+            fonts::semibold(9.0),
+            p.accent,
+        );
+    }
     painter.text(
         Rect::from_min_size(
             pos2(rect.left() + rect.width() * 0.6, rect.top()),
@@ -811,11 +869,16 @@ pub fn setting_row<R>(
     ui.horizontal(|ui| {
         ui.vertical(|ui| {
             ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(label)
-                    .font(fonts::semibold(14.5))
-                    .color(p.text),
-            );
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(label)
+                        .font(fonts::semibold(14.5))
+                        .color(p.text),
+                );
+                if !description.is_empty() {
+                    info_button(ui, p, description);
+                }
+            });
             if !description.is_empty() {
                 ui.add(
                     egui::Label::new(

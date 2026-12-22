@@ -45,7 +45,7 @@ Allow Oberon Extended through the Windows firewall on private networks if prompt
 | **In-game rumble** | Forwards vibration requests from Xbox games to the local controller when the device and driver support force feedback. |
 | **Connection and server status** | Shows the selected network address, connected clients, request rate, latency, and live logs. The server can be paused and resumed. |
 | **Keyboard and mouse input** | An experimental virtual controller lets you map keyboard keys and mouse input to gamepad actions. It is disabled by default. |
-| **Themes and settings** | Includes Xbox, Midnight, Obsidian, Ember, and Frost themes, input settings, and saved preferences. |
+| **Themes and settings** | Includes Xbox, Midnight, Obsidian, Ember, and Frost themes, frosted translucent cards, theme-colored background motion, and contextual setting hints. |
 | **English and Portuguese UI** | Switch the application interface between English and Portuguese. |
 
 ![Oberon Extended home screen](Oberon.Extended.Rust/docs/screenshots/home.png)

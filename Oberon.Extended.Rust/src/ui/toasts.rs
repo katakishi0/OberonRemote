@@ -8,7 +8,7 @@ use crate::ui::fonts;
 use crate::ui::icons::{draw as draw_icon, Icon};
 use crate::ui::theme::Palette;
 
-const LIFE: f64 = 4.6;
+const LIFE: f64 = 3.8;
 const ENTER: f32 = 0.45;
 const EXIT: f32 = 0.28;
 
@@ -50,13 +50,15 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut hovers = Vec::new();
     let area = egui::Area::new(Id::unique("toasts"))
         .order(Order::Foreground)
-        .anchor(Align2::RIGHT_TOP, vec2(-20.0, 18.0));
+        .anchor(Align2::CENTER_TOP, vec2(0.0, 12.0));
     area.show(ctx, |ui| {
         ui.set_width(340.0);
         ui.spacing_mut().item_spacing.y = 10.0;
         for (i, toast) in app.toasts.iter().enumerate().rev() {
             let age = toast.age(now);
-            let (rect, response) = ui.allocate_exact_size(vec2(340.0, 66.0), Sense::click());
+            let has_body = !toast.body.is_empty();
+            let height = if has_body { 66.0 } else { 48.0 };
+            let (rect, response) = ui.allocate_exact_size(vec2(340.0, height), Sense::click());
             if response.hovered() {
                 hovers.push(i);
             }
@@ -79,13 +81,13 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             };
             painter.add(shadow.as_shape(rect, CornerRadius::same(14)));
             let fill = if p.light {
-                Color32::from_rgba_unmultiplied(255, 255, 255, (250.0 * alpha) as u8)
+                Color32::from_rgba_unmultiplied(255, 255, 255, (232.0 * alpha) as u8)
             } else {
                 Color32::from_rgba_unmultiplied(
                     p.elevated.r(),
                     p.elevated.g(),
                     p.elevated.b(),
-                    (245.0 * alpha) as u8,
+                    (232.0 * alpha) as u8,
                 )
             };
             painter.rect_filled(rect, CornerRadius::same(14), fill);
@@ -96,17 +98,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 StrokeKind::Inside,
             );
             let accent: Color32 = toast.kind.into();
-            let bar =
-                Rect::from_min_size(rect.min, vec2(4.0, rect.height())).shrink2(vec2(0.0, 0.0));
-            painter.rect_filled(
-                Rect::from_min_max(
-                    bar.min + vec2(1.0, 10.0),
-                    pos2(bar.right(), bar.bottom() - 10.0),
-                ),
-                CornerRadius::same(2),
-                Palette::with_alpha(accent, alpha),
-            );
-            let icon_center = pos2(rect.left() + 32.0, rect.top() + 28.0);
+            let icon_center = pos2(rect.left() + 32.0, rect.center().y);
             painter.circle_filled(icon_center, 13.0, Palette::with_alpha(accent, 0.18 * alpha));
             let icon = match toast.kind {
                 ToastKind::Success => Icon::Check,
@@ -123,13 +115,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             );
             let text_alpha = alpha;
             painter.text(
-                pos2(rect.left() + 54.0, rect.top() + 22.0),
+                pos2(
+                    rect.left() + 54.0,
+                    if has_body {
+                        rect.top() + 22.0
+                    } else {
+                        rect.center().y
+                    },
+                ),
                 Align2::LEFT_CENTER,
                 &toast.title,
                 fonts::semibold(14.0),
                 Palette::with_alpha(p.text, text_alpha),
             );
-            if !toast.body.is_empty() {
+            if has_body {
                 let body = truncate(&toast.body, 46);
                 painter.text(
                     pos2(rect.left() + 54.0, rect.top() + 42.0),
@@ -152,7 +151,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             painter.rect_filled(
                 Rect::from_min_size(track.min, vec2(track.width() * remaining, 2.0)),
                 CornerRadius::same(1),
-                Palette::with_alpha(accent, 0.8 * alpha),
+                Palette::with_alpha(p.text, 0.12 * alpha),
             );
         }
     });

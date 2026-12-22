@@ -79,7 +79,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             },
         };
         painter.add(sh.as_shape(rect, CornerRadius::same(crate::ui::theme::RADIUS)));
-        painter.rect_filled(rect, CornerRadius::same(crate::ui::theme::RADIUS), p.card);
+        painter.rect_filled(
+            rect,
+            CornerRadius::same(crate::ui::theme::RADIUS),
+            Palette::with_alpha(
+                p.card,
+                if p.light {
+                    224.0 / 255.0
+                } else {
+                    238.0 / 255.0
+                },
+            ),
+        );
         painter.rect_stroke(
             rect,
             CornerRadius::same(crate::ui::theme::RADIUS),

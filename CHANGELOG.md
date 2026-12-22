@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0] - 2026-12-22
+
+### Improved
+- Added frosted, translucent card surfaces across the main interface while keeping controls and text crisp.
+- Added slow, theme-colored luminous forms to the animated background and recolored the E mark to match the active accent; reduced-motion mode keeps the background still.
+- Added bilingual, keyboard-focusable information hints for technical controller settings, including deadzone, sensitivity and poll rate.
+- Increased spacing between help icons and copy, improved the activity chart spacing, and reviewed visible Portuguese and English copy.
+- Simplified the server-started toast: it no longer repeats the `ws://` address, which remains available on Home.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

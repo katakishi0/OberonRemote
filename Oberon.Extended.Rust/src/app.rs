@@ -194,7 +194,7 @@ impl App {
         crate::ui::fonts::install(&cc.egui_ctx);
         let theme_key = (settings.theme, settings.accent);
         let palette = palette(settings.theme, settings.accent);
-        let logo = load_icon_texture(&cc.egui_ctx);
+        let logo = load_icon_texture(&cc.egui_ctx, palette.accent);
         input::spawn(rt.clone());
         let app = Self {
             rt,
@@ -291,6 +291,7 @@ impl App {
         if key != self.theme_key {
             self.theme_key = key;
             self.palette = palette(key.0, key.1);
+            self.logo = load_icon_texture(ctx, self.palette.accent);
         }
         ui::theme::apply_style(ctx, &self.palette);
     }
@@ -324,18 +325,10 @@ impl App {
                 self.server = Some(server);
                 self.server_error = None;
                 self.uptime_start = Some(Instant::now());
-                let (pt, en) = ("Servidor iniciado", "Server started");
-                let msg = format!(
-                    "ws://{}:{}",
-                    if bind.is_unspecified() {
-                        net::primary_ipv4().to_string()
-                    } else {
-                        bind.to_string()
-                    },
-                    self.settings.port
-                );
-                let title = self.t(pt, en).to_string();
-                self.toast(ToastKind::Success, title, msg);
+                let title = self.t("Servidor iniciado", "Server started").to_string();
+                // The full endpoint remains visible and copyable on Home; the
+                // toast reports status without repeating a noisy ws:// address.
+                self.toast(ToastKind::Success, title, "");
             }
             Err(e) => {
                 let hint = match e.kind() {
@@ -698,11 +691,25 @@ impl From<ToastKind> for Color32 {
     }
 }
 
-fn load_icon_texture(ctx: &egui::Context) -> Option<TextureHandle> {
+fn load_icon_texture(ctx: &egui::Context, accent: Color32) -> Option<TextureHandle> {
     let bytes = include_bytes!("../assets/icon.png");
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+    let mut img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
         .ok()?
         .to_rgba8();
+    // The vertical spine stays white. Only the green strokes that form the E
+    // follow the selected theme; the separate dot and wordmark are untouched.
+    for (x, y, pixel) in img.enumerate_pixels_mut() {
+        let [r, g, b, _] = pixel.0;
+        let in_e_stroke = (((48..78).contains(&y) || (178..208).contains(&y))
+            && (74..205).contains(&x))
+            || ((114..142).contains(&y) && (74..181).contains(&x));
+        if in_e_stroke && g > 100 && g as u16 > r as u16 * 11 / 10 && g as u16 > b as u16 * 9 / 10 {
+            let lift = 0.72 + (g as f32 / 255.0) * 0.28;
+            pixel.0[0] = (accent.r() as f32 * lift).min(255.0) as u8;
+            pixel.0[1] = (accent.g() as f32 * lift).min(255.0) as u8;
+            pixel.0[2] = (accent.b() as f32 * lift).min(255.0) as u8;
+        }
+    }
     let color = egui::ColorImage::from_rgba_unmultiplied(
         [img.width() as usize, img.height() as usize],
         img.as_raw(),

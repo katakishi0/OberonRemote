@@ -17,7 +17,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let title = app.t("Início", "Home").to_string();
     let subtitle = app
         .t(
-            "Seu PC envia o controle para o app Oberon na Xbox.",
+            "Seu PC envia os comandos do controle para o app Oberon no Xbox.",
             "Your PC sends the controller to the Oberon app on Xbox.",
         )
         .to_string();
@@ -80,7 +80,7 @@ fn hero(app: &mut App, ui: &mut Ui) {
                     (
                         lang.pick("Servidor ativo", "Server running"),
                         lang.pick(
-                            "Aguardando o app Oberon na Xbox pedir o controle.",
+                            "Aguardando o app Oberon no Xbox solicitar os comandos do controle.",
                             "Waiting for the Oberon app on Xbox to request input.",
                         ),
                     )
@@ -174,7 +174,7 @@ fn hero(app: &mut App, ui: &mut Ui) {
                     ui.set_width(w);
                     ui.vertical(|ui| {
                         let label = lang.pick(
-                            "Digite este endereço no app Oberon da Xbox",
+                            "Digite este endereço no app Oberon do Xbox",
                             "Type this address into the Oberon app on your Xbox",
                         );
                         ui.label(
@@ -370,10 +370,10 @@ fn quick_steps(app: &mut App, ui: &mut Ui) {
             ),
             (
                 clients > 0,
-                lang.pick("Xbox conectada", "Xbox connected"),
+                lang.pick("Xbox conectado", "Xbox connected"),
                 lang.pick(
-                    "Abra o Oberon na Xbox, digite o endereço e conecte.",
-                    "Open Oberon on Xbox, type the address and connect.",
+                    "Abra o Oberon no Xbox, digite o endereço e conecte.",
+                    "Open Oberon on your Xbox, type the address and connect.",
                 ),
             ),
         ];
@@ -461,7 +461,14 @@ fn activity(app: &mut App, ui: &mut Ui) {
     let text = p.text;
     let dim = p.dim;
     let faint = p.faint;
-    let card_fill = p.card;
+    let card_fill = Palette::with_alpha(
+        p.card,
+        if p.light {
+            224.0 / 255.0
+        } else {
+            238.0 / 255.0
+        },
+    );
     let border = p.border;
     let ok = p.ok;
     let shadow = if p.light {
@@ -472,7 +479,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
     let (rect, _) = ui.allocate_exact_size(vec2(width, 0.0), Sense::hover());
     let _ = rect;
     // Pre-allocate the card rect by drawing with a painter.
-    let h = 372.0;
+    let h = 388.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
     let painter = ui.painter();
     let sh = egui::epaint::Shadow {
@@ -497,7 +504,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
     painter.text(
         inner.left_top() + vec2(0.0, 7.0),
         Align2::LEFT_CENTER,
-        "LINK DA XBOX",
+        lang.pick("LINK DO XBOX", "XBOX LINK"),
         fonts::semibold(11.0),
         accent,
     );
@@ -532,7 +539,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
         1.8,
     );
     let title = if connected {
-        lang.pick("Xbox conectada", "Xbox connected")
+        lang.pick("Xbox conectado", "Xbox connected")
     } else {
         lang.pick("Aguardando conexão", "Waiting for connection")
     };
@@ -546,7 +553,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
     let sub = if connected {
         format!("{addr} · {since}s")
     } else {
-        lang.pick("Abra o Oberon na Xbox", "Open Oberon on your Xbox")
+        lang.pick("Abra o Oberon no Xbox", "Open Oberon on your Xbox")
             .to_string()
     };
     painter.text(
@@ -587,7 +594,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
         );
     }
     let spark = Rect::from_min_max(
-        pos2(inner.left(), stats_y + 40.0),
+        pos2(inner.left(), stats_y + 54.0),
         pos2(inner.right(), inner.bottom() - 6.0),
     );
     painter.text(
@@ -677,7 +684,25 @@ pub fn mini_pad_card(app: &App, ui: &mut Ui, slot: usize) -> bool {
     let painter = ui.painter();
     let lift = -2.0 * hover;
     let rect = rect.translate(vec2(0.0, lift));
-    let fill = Palette::mix(p.card, p.elevated, hover);
+    let fill = Palette::mix(
+        Palette::with_alpha(
+            p.card,
+            if p.light {
+                224.0 / 255.0
+            } else {
+                238.0 / 255.0
+            },
+        ),
+        Palette::with_alpha(
+            p.elevated,
+            if p.light {
+                230.0 / 255.0
+            } else {
+                242.0 / 255.0
+            },
+        ),
+        hover,
+    );
     let sh = egui::epaint::Shadow {
         offset: [0, 10],
         blur: 24,

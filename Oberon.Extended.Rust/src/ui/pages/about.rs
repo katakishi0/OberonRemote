@@ -47,7 +47,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     ));
                     ui.add(egui::Label::new(
                         egui::RichText::new(lang.pick(
-                            "Use seu controle favorito na Xbox através do PC.",
+                            "Use seu controle favorito no Xbox através do PC.",
                             "Use your favorite controller on Xbox through your PC.",
                         ))
                         .font(fonts::medium(13.5))

@@ -304,6 +304,10 @@ fn controller(app: &mut App, ui: &mut Ui) {
             ui.scope_id().with("deadzone"),
             SliderSpec {
                 label: lang.pick("Zona morta", "Deadzone"),
+                help: Some(lang.pick(
+                    "Ignora movimentos pequenos do analógico para evitar que o controle se mova sozinho. Um valor menor responde mais rápido; um valor maior reduz desvios indesejados.",
+                    "Ignores small stick movements to prevent drift. Lower values respond sooner; higher values reduce unintended movement.",
+                )),
                 value: &mut deadzone,
                 range: 0.0..=0.35,
                 format: Box::new(|v| format!("{:.0}%", v * 100.0)),
@@ -317,6 +321,10 @@ fn controller(app: &mut App, ui: &mut Ui) {
             ui.scope_id().with("sens"),
             SliderSpec {
                 label: lang.pick("Sensibilidade", "Sensitivity"),
+                help: Some(lang.pick(
+                    "Ajusta o quanto o analógico se move no jogo para cada movimento físico. Valores maiores aumentam a resposta; menores a suavizam.",
+                    "Adjusts how much the in-game stick moves for a physical movement. Higher values increase response; lower values make it gentler.",
+                )),
                 value: &mut sens,
                 range: 0.5..=1.5,
                 format: Box::new(|v| format!("{:.2}x", v)),
@@ -337,19 +345,25 @@ fn controller(app: &mut App, ui: &mut Ui) {
             ),
             (
                 lang.pick("Inverter Y do analógico esquerdo", "Invert left stick Y"),
-                "",
+                lang.pick(
+                    "Inverte a direção vertical do analógico esquerdo",
+                    "Reverses the left stick's vertical direction",
+                ),
                 s.invert_left_y,
             ),
             (
                 lang.pick("Inverter Y do analógico direito", "Invert right stick Y"),
-                "",
+                lang.pick(
+                    "Inverte a direção vertical do analógico direito",
+                    "Reverses the right stick's vertical direction",
+                ),
                 s.invert_right_y,
             ),
             (
                 lang.pick("Vibração", "Vibration"),
                 lang.pick(
-                    "Repasse o rumble da Xbox para o controle",
-                    "Forward Xbox rumble to the pad",
+                    "Repasse a vibração enviada pelo Xbox para o controle",
+                    "Forward vibration sent by the Xbox to the controller",
                 ),
                 s.vibration,
             ),
@@ -377,8 +391,8 @@ fn controller(app: &mut App, ui: &mut Ui) {
                     "Keep capture active in the background",
                 ),
                 lang.pick(
-                    "Prioriza XInput para controles Xbox no Windows",
-                    "Prefer XInput for Xbox controllers on Windows",
+                    "Mantém a leitura do controle ativa quando a janela perde o foco ou é minimizada.",
+                    "Keeps controller polling active when the window loses focus or is minimized.",
                 ),
                 |ui| {
                     toggle(
@@ -461,6 +475,10 @@ fn turbo(app: &mut App, ui: &mut Ui) {
             ui.scope_id().with("turbo-hz"),
             SliderSpec {
                 label: lang.pick("Velocidade", "Rate"),
+                help: Some(lang.pick(
+                    "Define quantos ciclos de pressionar e soltar o turbo executa por segundo.",
+                    "Sets how many press-and-release turbo cycles run per second.",
+                )),
                 value: &mut hz,
                 range: 2.0..=15.0,
                 format: Box::new(|v| format!("{v:.0} Hz")),
@@ -544,7 +562,7 @@ fn dashboard(app: &mut App, ui: &mut Ui) {
         setting_row(
             ui,
             &p,
-            lang.pick("Mostrar registro na Início", "Show log on Home"),
+            lang.pick("Mostrar registro no Início", "Show log on Home"),
             "",
             |ui| toggle(ui, &p, ui.scope_id().with("logs-home"), &mut logs),
         );
