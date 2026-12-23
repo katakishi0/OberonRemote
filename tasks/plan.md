@@ -36,4 +36,14 @@ Preservar os limites por módulo; não alterar servidor, protocolo, métricas de
 
 ## Aprovações e publicação
 
-As especificações e este plano foram aprovados pelo usuário em 2026-12-22. Implementar e testar localmente. Não criar commit, push, tag nem publicar `v1.2.0` sem uma autorização explícita posterior.
+
+## Próxima iteração — motion, comandos e README
+
+Pedido em 2026-12-23: ampliar animações e funções por iniciativa do agente e deixar o README em inglês mais completo, incluindo a escolha do Rust. Escopo registrado em `Oberon.Extended.Rust/spec/CAPABILITY-MAP-next-iteration.md` e três specs delta.
+
+1. **`motion-polish`:** revisar `App::page_area`, `ui::nav`, toasts, modal e fundo; introduzir movimento de conteúdo sutil e consistente; reduzir/desligar transições quando `reduce_motion` estiver ativo; não alterar suavização/polling do controle.
+2. **`quick-command-palette`:** acrescentar `Ctrl/Cmd+K` com busca, navegação entre páginas, start/stop e copiar endereço. Reusar `Page::ALL`, `App::set_page`, `start_server`, `stop_server` e construção de endereço da Home. Aplicar foco inicial/restauração, navegação por teclado, escape, e não interferir em campo focado, rebinding ou modal.
+3. **`project-readme`:** reformular o README inglês; validar cada feature/plataforma contra código e artefatos; explicar protocolo, arquitetura, motivo e trade-offs de Rust; preservar créditos/licença.
+4. **Validação:** testes unitários/integração, lint, build Linux host ARM64, cross-build Windows x64 GNU e previews da paleta/movimento ligado e reduzido. Checar Markdown e links internos.
+
+Sem dependência nova, alteração de protocolo, mudança de versão ou publicação. O usuário já autorizou implementação criativa para esta iteração, mas não pediu novo commit/push/release.

@@ -135,6 +135,8 @@ pub struct Preview {
     pub saved: Option<Arc<Mutex<bool>>>,
     /// Optional settings used instead of the user's file (CI screenshots).
     pub settings_override: Option<Settings>,
+    /// Open the command palette in a deterministic UI preview.
+    pub command_palette: bool,
 }
 
 pub struct App {
@@ -175,6 +177,11 @@ pub struct App {
     pub rumble_test_at: [Option<(f64, f32)>; 4],
     /// Selected test pattern on the Controllers page.
     pub rumble_pattern: crate::core::TestPattern,
+    pub command_palette_open: bool,
+    pub command_palette_at: f64,
+    pub command_query: String,
+    pub command_selected: usize,
+    pub(crate) command_focus_restore: Option<egui::Id>,
 }
 
 impl App {
@@ -197,6 +204,7 @@ impl App {
         palette.surface_alpha = 1.0 - settings.card_transparency;
         let logo = load_icon_texture(&cc.egui_ctx, palette.accent);
         input::spawn(rt.clone());
+        let command_palette_open = preview.as_ref().is_some_and(|p| p.command_palette);
         let app = Self {
             rt,
             palette,
@@ -232,6 +240,11 @@ impl App {
             demo,
             rumble_test_at: [None; 4],
             rumble_pattern: crate::core::TestPattern::default(),
+            command_palette_open,
+            command_palette_at: 0.0,
+            command_query: String::new(),
+            command_selected: 0,
+            command_focus_restore: None,
         };
         app.rt.logs.push(
             crate::core::LogLevel::Info,
@@ -626,7 +639,11 @@ impl App {
         } else {
             (t / duration).clamp(0.0, 1.0)
         };
-        let offset = (1.0 - anim::ease_out_expo(progress)) * 22.0;
+        let entrance = anim::ease_out_cubic(progress);
+        let offset = egui::vec2(
+            (1.0 - anim::ease_out_expo(progress)) * 16.0,
+            (1.0 - entrance) * 5.0,
+        );
         // Paint the leaving page faded below the entering one.
         if let Some((prev, at)) = self.prev_page {
             if self.time - at < duration as f64 {
@@ -641,9 +658,9 @@ impl App {
                 self.prev_page = None;
             }
         }
-        let rect = ui.max_rect().translate(egui::vec2(offset, 0.0));
+        let rect = ui.max_rect().translate(offset);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-        child.set_opacity(anim::ease_out_cubic(progress));
+        child.set_opacity(entrance);
         ui::pages::show(self, &mut child, self.page);
     }
 }
@@ -810,6 +827,7 @@ impl eframe::App for App {
             });
         ui::toasts::show(self, &ctx);
         ui::modal::show(self, &ctx);
+        ui::command_palette::show(self, &ctx);
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
@@ -832,7 +850,19 @@ impl eframe::App for App {
 impl App {
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
         let rebinding = self.rebinding.is_some();
-        if ctx.memory(|m| m.focused().is_some()) && !rebinding {
+        let focused = ctx.memory(|m| m.focused());
+        let open_palette = ctx.input(|i| i.key_pressed(egui::Key::K) && i.modifiers.command);
+        if open_palette && !rebinding && self.modal.is_none() && !ctx.egui_wants_keyboard_input() {
+            self.command_focus_restore = focused;
+            self.command_palette_open = true;
+            self.command_palette_at = self.time;
+            self.command_query.clear();
+            self.command_selected = 0;
+        }
+        if self.command_palette_open || self.modal.is_some() {
+            return;
+        }
+        if focused.is_some() && !rebinding {
             return;
         }
         if rebinding {

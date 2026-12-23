@@ -2,6 +2,7 @@
 
 pub mod anim;
 pub mod background;
+pub mod command_palette;
 pub mod fonts;
 pub mod icons;
 pub mod modal;

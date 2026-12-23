@@ -1,80 +1,108 @@
 <div align="center">
   <img src="Oberon.Remote.Extended/Assets/oberon-extended.svg" alt="Oberon Remote Extended logo" width="104">
   <h1>Oberon Remote Extended</h1>
-  <p><strong>Rust edition — the primary version</strong></p>
-  <p>Use a controller connected to your PC to play on Xbox through the Oberon Remote Input app.</p>
-  <p>A community fork of <a href="https://github.com/SamsidParty/OberonRemote">Oberon Remote Input</a>.</p>
-  <p><a href="https://github.com/katakishi0/OberonRemote/releases"><strong>Download the latest release</strong></a></p>
+  <p><strong>The Rust desktop edition is the primary version of this community fork.</strong></p>
+  <p>Play on Xbox with a controller connected to your Windows or Linux PC.</p>
+  <p>
+    <a href="https://github.com/katakishi0/OberonRemote/releases/latest"><strong>Download the latest release</strong></a>
+    ·
+    <a href="https://github.com/SamsidParty/OberonRemote">Original project</a>
+  </p>
 </div>
 
 ---
 
-## What it does
+## At a glance
 
-Oberon Remote Extended runs on a Windows or Linux PC and sends controller input to the original **Oberon Remote Input** app on Xbox. The Rust edition keeps the same WebSocket protocol, so it works with the Xbox app without requiring a replacement on the console.
+Oberon Remote Extended sends input from a game controller connected to your PC to the original **Oberon Remote Input** app on your Xbox. The PC app hosts a local WebSocket server; the Xbox app connects to it over your home network. The Rust edition keeps the existing connection protocol, so it works with the Xbox-side app rather than requiring a new console client.
 
-Connect a supported gamepad to your PC, start the Oberon server, then connect the Xbox app to the PC address shown on screen. Both devices must be on the same local network.
+```text
+Controller ──USB / Bluetooth──▶ Windows or Linux PC
+                                      │
+                              Oberon Extended
+                              WebSocket server
+                                      │  Home LAN · port 26401
+                                      ▼
+                              Xbox app: Oberon
+                              Remote Input
+```
+
+Connect the controller to the PC, start the server, then enter the PC address shown in Oberon Remote Input on the Xbox. The console and PC need to be able to reach each other on the same local network.
+
+## Why Rust?
+
+Rust was chosen for the actively developed desktop edition because this app sits at the intersection of hardware input, a network server, and a responsive native UI. The language's ownership model and type system help make shared state and background work explicit, without requiring a garbage collector. That is useful for a small always-running application that polls controllers and handles network events concurrently.
+
+Rust also provides a practical path to Windows and Linux from one codebase. `eframe` and `egui` provide the native desktop shell and immediate-mode UI, while the existing WebSocket protocol remains unchanged. The choice is about maintainability, cross-platform development, and safer systems-level work—not a claim that Rust automatically makes every operation faster.
+
+There are trade-offs: Rust builds can take longer, platform-specific hardware support still depends on operating-system APIs and drivers, and contributors need a Rust toolchain. The earlier C# Windows Forms edition remains in the repository for reference; the Rust app is the primary version for current development and downloads.
 
 ## Download and install
 
-Get the current Windows and Linux builds from the **[Releases page](https://github.com/katakishi0/OberonRemote/releases/latest)**.
+Download a prebuilt package from the **[latest GitHub Release](https://github.com/katakishi0/OberonRemote/releases/latest)**.
 
-| Download | Platform | What it includes |
+| Package | Platform | Notes |
 | --- | --- | --- |
-| **Oberon Extended Setup** (`.exe`) | Windows x64 | Recommended for most users. Installs the app, adds a Start Menu shortcut, and includes an uninstaller. |
-| **Oberon Extended Portable** (`.zip`) | Windows x64 | No installation required. Extract the ZIP and run `Oberon.Extended.exe`. |
-| **Oberon Extended Portable** (`.zip`) | Linux x64 | Extract the ZIP and run `oberon-extended`. |
+| **Setup** (`.exe`) | Windows x64 | Installer with a Start Menu shortcut and uninstaller. Recommended for most users. |
+| **Portable** (`.zip`) | Windows x64 | Extract the archive and run `Oberon.Extended.exe`. |
+| **Portable** (`.zip`) | Linux x64 | Extract the archive and run `oberon-extended`. Your desktop environment must provide the libraries required by the app. |
 
-### Connect in a few steps
+### Connect to the Xbox
 
-1. Install or extract the Rust edition on your PC and start **Oberon Extended**.
-2. Connect an Xbox, PlayStation, Nintendo Switch Pro, or other supported controller to the PC by USB or Bluetooth.
-3. Choose the PC network address that the Xbox can reach, then select **Start server**.
-4. Open **Oberon Remote Input** on the Xbox and connect to the address and port shown by Oberon Extended. The default port is `26401`.
+1. Install or extract Oberon Extended on the PC and launch it.
+2. Connect a supported controller to the PC over USB or Bluetooth.
+3. In Oberon Extended, choose a network address reachable by the Xbox and start the server.
+4. Open **Oberon Remote Input** on the Xbox and connect to the PC address and port displayed by the desktop app. The default port is `26401`.
 
-Allow Oberon Extended through the Windows firewall on private networks if prompted. Keep the Xbox and PC on the same home network.
+If Windows asks, allow the app through the firewall on private networks. Do not expose the server to the public internet; it is intended for a trusted local network.
 
 ## Features
 
-| Feature | Description |
-| --- | --- |
-| **Rust desktop app** | The primary edition, built with Rust, `eframe`, and `egui`. Available for Windows and Linux x64. |
-| **Controller input** | Reads compatible Xbox, PlayStation, Nintendo Switch Pro, and other PC gamepads. On Windows, Xbox capture prefers XInput by default to keep working while minimized; the option can be disabled in Settings. |
-| **Live controller display** | Shows digital Xbox, DualSense, and Switch Pro layouts. Sticks and triggers move, and pressed buttons light up. |
-| **Vibration test** | Test supported local controllers with short, long, and pulse patterns. |
-| **In-game rumble** | Forwards vibration requests from Xbox games to the local controller when the device and driver support force feedback. |
-| **Connection and server status** | Shows the selected network address, connected clients, request rate, latency, and live logs. The server can be paused and resumed. |
-| **Keyboard and mouse input** | An experimental virtual controller lets you map keyboard keys and mouse input to gamepad actions. It is disabled by default. |
-| **Themes and settings** | Includes Xbox, Midnight, Obsidian, Ember, and Frost themes, frosted translucent cards, theme-colored background motion, and contextual setting hints. |
-| **English and Portuguese UI** | Switch the application interface between English and Portuguese. |
+- **Controller input:** reads gamepads exposed by the supported Windows XInput path or by `gilrs`, including many Xbox, PlayStation, Nintendo Switch Pro, and generic controllers. Actual support can depend on the OS, driver, connection mode, and device.
+- **Background controller capture:** on Windows, the enabled-by-default option keeps compatible XInput controllers polling while the app is minimized or unfocused. It can be turned off in Settings. LT/RT remain analog triggers rather than being treated as LB/RB buttons.
+- **Live controller tester:** animated digital layouts show connected pads, stick and trigger movement, and button presses.
+- **Rumble:** test local controllers with built-in patterns and forward supported in-game vibration from Xbox to the PC controller. Force feedback depends on the device and driver.
+- **Server and connection status:** view the selected PC address, Xbox client status, controller slots, request rate, latency, uptime, and logs.
+- **Quick command palette:** press **Ctrl/Cmd+K** to search pages and common actions, start or stop the server, or copy the connection address. Use the arrow keys and Enter, or select an item with the mouse.
+- **Experimental keyboard and mouse input:** optionally map PC keys and mouse input to virtual gamepad actions. This feature is off by default.
+- **Themes and visual settings:** Xbox, Midnight, Obsidian, Ember, and Frost themes; configurable card and notification transparency; animated theme-colored backgrounds; and a reduced-motion setting.
+- **English and Portuguese UI:** switch the app interface between English and Brazilian Portuguese.
+
+### Screenshots
+
+**Home — server, network address, and connection status**
 
 ![Oberon Extended home screen](Oberon.Extended.Rust/docs/screenshots/home.png)
 
-| Controller tester | Settings |
-| --- | --- |
-| ![Controller tester with digital gamepads](Oberon.Extended.Rust/docs/screenshots/controllers.png) | ![Oberon Extended settings](Oberon.Extended.Rust/docs/screenshots/settings.png) |
+| Controller tester | Settings | Quick command palette |
+| --- | --- | --- |
+| ![Controller tester with digital gamepads](Oberon.Extended.Rust/docs/screenshots/controllers.png) | ![Oberon Extended settings](Oberon.Extended.Rust/docs/screenshots/settings.png) | ![Quick command palette with searchable actions](Oberon.Extended.Rust/docs/screenshots/command-palette.png) |
 
-### Controller detection
+More views: [Experimental](Oberon.Extended.Rust/docs/screenshots/experimental.png) · [Help](Oberon.Extended.Rust/docs/screenshots/help.png) · [Logs](Oberon.Extended.Rust/docs/screenshots/logs.png) · [About](Oberon.Extended.Rust/docs/screenshots/about.png).
 
-The Rust edition uses `gilrs` for gamepad input and XInput for compatible Xbox controllers on Windows. **Continue controller input in the background** is enabled by default and keeps XInput polling active while the window is minimized or unfocused. Turn it off in Settings to restore automatic backend selection. Other gamepads continue to use `gilrs`, and manually selected backends are respected. LT/RT remain analog triggers and are not treated as LB/RB bumpers.
+## Controller notes
 
-On Linux, in-game rumble requires a gamepad driver that exposes force feedback. Some Xbox controllers need a driver such as `xpad` or `xpadneo` with force-feedback support.
+The Rust app uses `gilrs` for gamepads supported by that library and uses XInput for compatible Xbox controllers on Windows. Background capture keeps the XInput path active while the window is minimized or unfocused; disable it in Settings if you prefer automatic backend selection. Manually selected backends are respected.
 
-### Keyboard and mouse input
+On Linux, the kernel and driver determine which devices and features are available. In-game rumble requires force-feedback support; some Xbox controllers need a driver such as `xpad` or `xpadneo` configured to expose it.
 
-Open **Experimental** to enable virtual keyboard and mouse input and customize the key mapping. The feature is off by default, so it will not send gamepad commands while you type unless you enable it.
+## Keyboard and mouse input
+
+The virtual keyboard and mouse controller is an optional experimental feature. Open **Experimental** to enable it and configure mappings. It is disabled by default, so typing on the PC does not send gamepad input unless you turn it on.
 
 ## Troubleshooting
 
-**The Xbox cannot connect:** Confirm that both devices are on the same network, that the PC address is reachable from the Xbox, and that the firewall allows Oberon Extended on private networks.
+**The Xbox cannot connect.** Check that the Xbox can reach the selected PC address, both devices are on the same reachable network, the desktop server is running, and the firewall permits the app on a private network. If the PC has several network adapters, try selecting the address used by the home LAN.
 
-**The controller does not appear:** Check that the operating system recognizes it, then reconnect it by USB or Bluetooth. On Windows, compatible Xbox controllers use XInput by default; disable background capture in Settings if you need automatic backend selection instead.
+**The controller does not appear.** Confirm that the operating system recognizes it, reconnect over USB or Bluetooth, and check whether its driver exposes it through XInput or `gilrs`. On Windows, compatible Xbox controllers use XInput by default; the background-capture setting can be changed in Settings.
 
-**Rumble does not work:** The controller and its driver must support force feedback. On Linux, check that the driver exposes rumble support. Rumble from the Xbox is silenced while the server is paused or when requests stop arriving.
+**Rumble does not work.** The controller and driver must expose force feedback. On Linux, check driver support. Xbox-originated rumble is silenced when the server is paused or when requests stop arriving.
+
+**The Linux app will not start.** Install the runtime libraries required by your distribution and graphics stack. The CI build uses `libudev`, ALSA, X11/XKB, EGL, and Mesa-related packages; package names vary by distribution.
 
 ## Build from source
 
-Install the stable Rust toolchain, then run:
+Install the stable Rust toolchain with `rustup`, then from the repository root run:
 
 ```bash
 cd Oberon.Extended.Rust
@@ -82,18 +110,29 @@ cargo build --locked --release
 cargo test --locked
 ```
 
-The release executable is written to `target/release/oberon-extended` (or `oberon-extended.exe` on Windows). Linux builds require the system development libraries used by the [CI workflow](.github/workflows/oberon-extended-rust.yml).
+The executable is written to `target/release/oberon-extended` on Linux or `target/release/oberon-extended.exe` on Windows. Linux development builds require the system libraries for gamepad access, audio, windowing, and graphics used by the [CI workflow](.github/workflows/oberon-extended-rust.yml). On Ubuntu, the workflow installs `libudev-dev`, `libasound2-dev`, X11/XKB development libraries, EGL/Mesa, and Xvfb for its smoke test.
 
-The [GitHub Actions workflow](.github/workflows/oberon-extended-rust.yml) checks and builds Windows and Linux versions. It creates a Windows installer and portable ZIP plus a Linux portable ZIP. When run against a version tag, it attaches these packages to the matching GitHub Release.
+Useful checks before opening a pull request:
 
-## Earlier C# edition
+```bash
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
 
-The earlier Windows Forms edition remains in [`Oberon.Remote.Extended/`](Oberon.Remote.Extended/). The Rust edition is now the primary version for downloads and ongoing development. The original Xbox app source is in [`Oberon/`](Oberon/).
+The [GitHub Actions workflow](.github/workflows/oberon-extended-rust.yml) tests and builds Windows x64 and Linux x64 packages. It produces a Windows installer, a Windows portable ZIP, and a Linux portable ZIP. A version tag triggers the workflow to attach those artifacts to the corresponding GitHub Release.
+
+## Repository layout
+
+- [`Oberon.Extended.Rust/`](Oberon.Extended.Rust/) — primary Rust desktop application.
+- [`Oberon.Remote.Extended/`](Oberon.Remote.Extended/) — earlier Windows Forms edition.
+- [`Oberon/`](Oberon/) — original Xbox-side project source.
+- [`.github/workflows/oberon-extended-rust.yml`](.github/workflows/oberon-extended-rust.yml) — CI, packaging, and release workflow.
 
 ## Credits and license
 
 - **Original project:** [SamsidParty](https://github.com/SamsidParty/OberonRemote) and contributors, including [SamarthMP](https://github.com/SamarthMP).
 - **Extended project maintenance:** [katakishi0](https://github.com/katakishi0).
-- **Rust edition libraries:** [Rust](https://www.rust-lang.org/), [egui](https://github.com/emilk/egui), and [gilrs](https://gitlab.com/gilrs-project/gilrs).
+- **Rust edition libraries:** [Rust](https://www.rust-lang.org/), [eframe/egui](https://github.com/emilk/egui), and [gilrs](https://gitlab.com/gilrs-project/gilrs).
 
 The original [Oberon license](LICENSE) remains in effect, including its attribution and distribution requirements. Third-party license details are listed in [`Legal/THIRD-PARTY-NOTICES.txt`](Legal/THIRD-PARTY-NOTICES.txt).

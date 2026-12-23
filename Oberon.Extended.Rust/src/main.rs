@@ -23,6 +23,7 @@ Options:
       --lang <pt|en>      Override interface language
       --theme <id>        Override theme (xbox, midnight, obsidian, ember, frost)
       --preview <png>     Render the window offscreen, save a PNG and exit (implies --demo)
+      --preview-palette   Open the command palette in the generated preview
       --delay <seconds>   Wait before capturing the preview (default 1.6)
       --size <WxH>        Initial window size (default 1280x820)
 ";
@@ -34,6 +35,7 @@ struct Args {
     size: [f32; 2],
     lang: Option<Lang>,
     theme: Option<String>,
+    preview_palette: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -44,6 +46,7 @@ fn parse_args() -> Result<Args, String> {
         size: [1280.0, 820.0],
         lang: None,
         theme: None,
+        preview_palette: false,
     };
     let mut preview_path: Option<PathBuf> = None;
     let mut delay = 1.6f64;
@@ -87,6 +90,7 @@ fn parse_args() -> Result<Args, String> {
                 args.size = [parse(w)?, parse(h)?];
             }
             "--preview" => preview_path = Some(PathBuf::from(value()?)),
+            "--preview-palette" => args.preview_palette = true,
             other => return Err(format!("unknown argument: {other}")),
         }
     }
@@ -111,6 +115,7 @@ fn main() -> eframe::Result<()> {
             requested: false,
             saved: None,
             settings_override: None,
+            command_palette: args.preview_palette,
         })
         .map(|mut p| {
             let mut s = Settings::load();

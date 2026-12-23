@@ -30,7 +30,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         ),
         Modal::Cancel => return,
     };
-    let t = ((app.time - app.modal_at) as f32 / 0.25).clamp(0.0, 1.0);
+    let t = if app.settings.reduce_motion {
+        1.0
+    } else {
+        ((app.time - app.modal_at) as f32 / 0.25).clamp(0.0, 1.0)
+    };
 
     egui::Area::new(Id::unique("modal-overlay"))
         .order(Order::Foreground)

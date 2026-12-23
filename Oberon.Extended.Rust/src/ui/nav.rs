@@ -114,7 +114,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         app.nav_spring.value = target;
         app.nav_spring.velocity = 0.0;
     }
-    app.nav_spring.step(target, app.dt, 520.0, 36.0);
+    if app.settings.reduce_motion {
+        app.nav_spring.value = target;
+        app.nav_spring.velocity = 0.0;
+    } else {
+        app.nav_spring.step(target, app.dt, 520.0, 36.0);
+    }
     let pill = Rect::from_min_size(
         pos2(list_rect.left(), app.nav_spring.value),
         vec2(list_rect.width(), item_h),
@@ -159,11 +164,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         let selected = *page == app.page;
-        let hover = ui.ctx().animate_bool_with_time(
-            ui.scope_id().with(("nav-hover", i)),
-            response.hovered() && !selected,
-            0.15,
-        );
+        let hover = if app.settings.reduce_motion {
+            if response.hovered() && !selected {
+                1.0
+            } else {
+                0.0
+            }
+        } else {
+            ui.ctx().animate_bool_with_time(
+                ui.scope_id().with(("nav-hover", i)),
+                response.hovered() && !selected,
+                0.15,
+            )
+        };
         if hover > 0.001 {
             painter.rect_filled(
                 item_rect,

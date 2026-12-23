@@ -46,6 +46,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let p = app.palette;
     let now = app.time;
+    let reduce_motion = app.settings.reduce_motion;
     let mut dismiss = None;
     let mut hovers = Vec::new();
     let area = egui::Area::new(Id::unique("toasts"))
@@ -66,11 +67,27 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 dismiss = Some(i);
                 continue;
             }
-            let enter = anim::ease_out_back((age as f32 / ENTER).clamp(0.0, 1.0));
+            let enter = if reduce_motion {
+                1.0
+            } else {
+                anim::ease_out_back((age as f32 / ENTER).clamp(0.0, 1.0))
+            };
             let exit_t = ((now - toast.hover_until) as f32 / EXIT).clamp(0.0, 1.0);
-            let exit = anim::ease_in_out_cubic(exit_t);
-            let slide = (1.0 - enter) * 60.0 + exit * 80.0;
-            let alpha = (age as f32 / 0.18).clamp(0.0, 1.0) * (1.0 - exit);
+            let exit = if reduce_motion {
+                0.0
+            } else {
+                anim::ease_in_out_cubic(exit_t)
+            };
+            let slide = if reduce_motion {
+                0.0
+            } else {
+                (1.0 - enter) * 60.0 + exit * 80.0
+            };
+            let alpha = if reduce_motion {
+                1.0
+            } else {
+                (age as f32 / 0.18).clamp(0.0, 1.0) * (1.0 - exit)
+            };
             let rect = rect.translate(vec2(slide, 0.0));
             let painter = ui.painter();
             let shadow = egui::epaint::Shadow {

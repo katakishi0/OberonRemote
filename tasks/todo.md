@@ -25,3 +25,20 @@
   - Aceite: fmt, Clippy estrito, testes, builds release Linux/Windows GNU e diff check aprovados; specs atualizadas.
   - Verificado: fmt, Clippy, 12 testes unitários, 8 de integração, builds release Linux e Windows GNU, `git diff --check`; cinco specs e mapa de capacidades atualizados.
   - Publicação: autorizada pelo usuário; a tag `v1.2.0` aciona CI para gerar o ZIP Linux, ZIP Windows portátil e instalador Windows e anexá-los à release.
+
+## Próxima iteração — pedido 2026-12-23
+
+- [x] **N1 — Movimento refinado** (`motion-polish`)
+  - Aceite: transições e microinterações mais consistentes, sem flicker e com `reduce_motion` instantâneo/estático.
+  - Verificado: movimento normal/reduzido e telas revisados; fmt, Clippy estrito, 16 testes unitários, 8 de integração e builds Linux ARM64/Windows x64 GNU aprovados.
+- [ ] **N2 — Paleta de comandos `Ctrl/Cmd+K`** (`quick-command-palette`)
+  - Aceite: busca PT/EN, navegação, servidor start/stop, copiar endereço, setas/Enter/Escape/foco; não intercepta campo de texto, rebinding ou modal.
+  - Verificado parcialmente: busca/seleção têm testes unitários; preview com resultados foi revisado. Smoke sintético em Xvfb não foi conclusivo sem window manager; falta confirmar interação de teclado em janela real.
+- [x] **N3 — README inglês renovado** (`project-readme`)
+  - Aceite: visão clara do fluxo PC→Xbox, escolha Rust com trade-offs, instalações/build/test, recursos confirmados, screenshots, créditos/licença.
+  - Verificado: conteúdo inglês revisado, “Why Rust?” com trade-offs, screenshots e links locais conferidos; sem placeholders de plataforma.
+- [x] **N4 — Validação integrada**
+  - Aceite: fmt, Clippy estrito, testes, Linux ARM64 host, Windows x64 GNU, screenshots legíveis e `git diff --check`.
+  - Verificado: fmt/check, Clippy estrito, 16 testes unitários, 8 de integração, build release no host Linux ARM64, build release Windows x64 GNU, versão 1.2.0, PE Windows confirmado por `file`, screenshots legíveis, README com links conferidos e `git diff --check` aprovados.
+  - Limitação: o executável Windows não foi executado neste host Linux; smoke de teclado real permanece pendente conforme N2.
+  - Sem commit, push, tag ou release nesta iteração; alterações permanecem locais.
