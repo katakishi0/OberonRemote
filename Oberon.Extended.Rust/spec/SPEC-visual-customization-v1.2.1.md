@@ -1,6 +1,6 @@
 # Spec Delta: Personalização visual e transparência — v1.2.1
 
-**Status:** implementação local concluída; validação automatizada aprovada  
+**Status:** incluída na preparação da release v1.2.1; publicação autorizada pelo usuário.
 **Motivação:** a alternativa translúcida da v1.2.0 usava alpha excessivamente alto (cartões ~93%, toast ~91%) e não oferecia controle para o usuário.
 
 ## Objetivo
@@ -23,7 +23,7 @@ Tornar visível o efeito translúcido, permitir ajuste do nível de transparênc
 - A revisão identificou sobreposição entre o rótulo longo das notificações e o ícone de ajuda; o espaço máximo dos sliders foi ampliado e as capturas foram regeradas. O rótulo e o ícone estão separados nos previews revisados.
 - A translucidez fica perceptível em temas escuros e Frost; com 70% o fundo aparece bastante e reduz naturalmente o contraste percebido em alguns painéis, por isso o limite de ajuste permanece em 70%.
 - Folha de contato: `previews-visual-customization-v1.2.1.png` (cinco temas). Capturas dos extremos ficam em `/tmp/oberon-previews/settings-range-0.20.png` e `settings-range-0.70.png` no ambiente desta sessão.
-- A versão do pacote permanece 1.2.0 no checkout, sem commit, push ou publicação desta alteração.
+- A versão do pacote e os metadados do instalador/workflow foram alinhados em 1.2.1 para esta release.
 
 ## Critérios de sucesso
 
@@ -37,4 +37,4 @@ Tornar visível o efeito translúcido, permitir ajuste do nível de transparênc
 
 - Não alterar a tag ou o conteúdo publicado `v1.2.0`; este trabalho incrementa para `v1.2.1`.
 - Não afirmar que há blur real; a técnica implementada deve ser descrita como translucidez/vidro estilizado.
-- Esta implementação local não implica publicar uma nova release sem pedido explícito específico.
+- A publicação desta release v1.2.1 foi solicitada explicitamente pelo usuário.

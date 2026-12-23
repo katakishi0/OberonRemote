@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.2.1] - 2026-12-23
+
+### Added
+- A searchable command palette opened with `Ctrl+K` on Windows/Linux or `Cmd+K` on macOS. It navigates pages, starts or stops the server, and copies the connection address.
+- User-adjustable transparency for cards and notifications, with live preview and saved preferences.
+
+### Changed
+- Refined page transitions, navigation feedback, dialogs, and notifications. The reduced-motion setting continues to suppress decorative movement and shorten transitions.
+- Expanded the English README with setup and troubleshooting guidance, architecture notes, screenshots, and an explanation of why Rust was selected, including its trade-offs.
+
+### Fixed
+- Improved readability and consistency of translucent surfaces while keeping controls and foreground content legible.
+
+### Validation
+- Rust formatting, strict Clippy, 16 unit tests, and 8 protocol integration tests pass.
+- Linux ARM64 and Windows x64 GNU release builds pass locally; the tag-triggered GitHub Actions workflow builds and smoke-tests Linux x64 and Windows x64 packages.
+
 ## [1.2.0] - 2026-12-22
 
 ### Improved

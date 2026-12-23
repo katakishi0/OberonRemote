@@ -20,7 +20,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   PROJECT: Oberon.Extended.Rust
-  VERSION: 1.2.0
+  VERSION: 1.2.1
 
 jobs:
   linux:
@@ -156,7 +156,7 @@ jobs:
           if ($help -notmatch '--demo') { throw '--help did not list --demo' }
           $ver = & .\Oberon.Extended.exe --version 2>&1 | Out-String
           $ver | Write-Host
-          if ($ver -notmatch '1\.2\.0') { throw '--version did not report 1.2.0' }
+          if ($ver -notmatch '1\.2\.1') { throw '--version did not report 1.2.1' }
 
       - name: Create portable ZIP
         shell: pwsh
@@ -216,7 +216,7 @@ jobs:
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
-          name: Oberon Extended Rust v1.2.0
+          name: Oberon Extended Rust v1.2.1
           generate_release_notes: true
           files: |
             release-assets/Oberon_Extended_Rust_Portable_Windows_x64.zip

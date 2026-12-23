@@ -1727,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "oberon-extended"
-version = "1.2.0"
+version = "1.2.1"
 dependencies = [
  "dirs",
  "eframe",
