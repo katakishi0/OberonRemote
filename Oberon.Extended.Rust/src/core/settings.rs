@@ -128,6 +128,10 @@ pub struct Settings {
     pub animations: bool,
     pub show_logs_home: bool,
     pub reduce_motion: bool,
+    /// 0.20–0.70; higher values let more of the animated backdrop show through.
+    pub card_transparency: f32,
+    /// 0.20–0.70; independent opacity control for toast notifications.
+    pub toast_transparency: f32,
 }
 
 impl Default for Settings {
@@ -158,6 +162,8 @@ impl Default for Settings {
             animations: true,
             show_logs_home: true,
             reduce_motion: false,
+            card_transparency: 0.45,
+            toast_transparency: 0.55,
         }
     }
 }
@@ -203,6 +209,8 @@ impl Settings {
                     s.deadzone = s.deadzone.clamp(0.0, 0.35);
                     s.sensitivity = s.sensitivity.clamp(0.5, 1.5);
                     s.turbo_hz = s.turbo_hz.clamp(2, 15);
+                    s.card_transparency = s.card_transparency.clamp(0.20, 0.70);
+                    s.toast_transparency = s.toast_transparency.clamp(0.20, 0.70);
                     s
                 }
                 Err(e) => {
@@ -247,7 +255,22 @@ mod tests {
         assert_eq!(partial.deadzone, 0.3);
         assert_eq!(partial.port, DEFAULT_PORT);
         assert!(partial.background_xinput);
+        assert_eq!(partial.card_transparency, 0.45);
+        assert_eq!(partial.toast_transparency, 0.55);
         let disabled: Settings = serde_json::from_str(r#"{"background_xinput":false}"#).unwrap();
         assert!(!disabled.background_xinput);
+    }
+
+    #[test]
+    fn transparency_preferences_roundtrip() {
+        let s = Settings {
+            card_transparency: 0.60,
+            toast_transparency: 0.35,
+            ..Default::default()
+        };
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(s, back);
+        assert_eq!(back.card_transparency, 0.60);
+        assert_eq!(back.toast_transparency, 0.35);
     }
 }

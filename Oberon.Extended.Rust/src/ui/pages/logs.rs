@@ -82,14 +82,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         painter.rect_filled(
             rect,
             CornerRadius::same(crate::ui::theme::RADIUS),
-            Palette::with_alpha(
-                p.card,
-                if p.light {
-                    224.0 / 255.0
-                } else {
-                    238.0 / 255.0
-                },
-            ),
+            Palette::with_alpha(p.card, p.surface_alpha),
         );
         painter.rect_stroke(
             rect,

@@ -25,6 +25,8 @@ pub struct Palette {
     pub ok: Color32,
     pub shadow: Color32,
     pub light: bool,
+    /// Alpha used by glass-like card surfaces (separate from text and controls).
+    pub surface_alpha: f32,
 }
 
 pub const ACCENTS: &[(&str, &str, [u8; 3])] = &[
@@ -64,6 +66,7 @@ pub fn palette(theme: ThemeId, accent: Option<[u8; 3]>) -> Palette {
                 ok: rgb(0x3D_DC84),
                 shadow: Color32::from_black_alpha(90),
                 light: false,
+                surface_alpha: 0.55,
             },
             rgb(0x7B_E04A),
         ),
@@ -87,6 +90,7 @@ pub fn palette(theme: ThemeId, accent: Option<[u8; 3]>) -> Palette {
                 ok: rgb(0x34_D399),
                 shadow: Color32::from_black_alpha(110),
                 light: false,
+                surface_alpha: 0.55,
             },
             rgb(0x4D_8DFF),
         ),
@@ -110,6 +114,7 @@ pub fn palette(theme: ThemeId, accent: Option<[u8; 3]>) -> Palette {
                 ok: rgb(0x34_D399),
                 shadow: Color32::from_black_alpha(120),
                 light: false,
+                surface_alpha: 0.55,
             },
             rgb(0xA7_8BFA),
         ),
@@ -133,6 +138,7 @@ pub fn palette(theme: ThemeId, accent: Option<[u8; 3]>) -> Palette {
                 ok: rgb(0x4A_DE97),
                 shadow: Color32::from_black_alpha(110),
                 light: false,
+                surface_alpha: 0.55,
             },
             rgb(0xFF_8A3D),
         ),
@@ -156,6 +162,7 @@ pub fn palette(theme: ThemeId, accent: Option<[u8; 3]>) -> Palette {
                 ok: rgb(0x0F_9D58),
                 shadow: Color32::from_black_alpha(26),
                 light: true,
+                surface_alpha: 0.55,
             },
             rgb(0x10_7C10),
         ),

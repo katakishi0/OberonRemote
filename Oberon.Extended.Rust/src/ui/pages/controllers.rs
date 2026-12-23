@@ -128,14 +128,7 @@ fn card(
     painter.rect_filled(
         rect,
         CornerRadius::same(crate::ui::theme::RADIUS),
-        Palette::with_alpha(
-            p.card,
-            if p.light {
-                224.0 / 255.0
-            } else {
-                238.0 / 255.0
-            },
-        ),
+        Palette::with_alpha(p.card, p.surface_alpha),
     );
     let fam_color = family_color(view.family, &p);
     let border_color = if view.connected {

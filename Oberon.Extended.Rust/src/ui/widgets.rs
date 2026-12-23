@@ -15,16 +15,8 @@ use super::theme::{Palette, RADIUS};
 
 pub fn card(p: &Palette) -> egui::Frame {
     egui::Frame::new()
-        // Alpha lets the softly animated background show through: a light-weight
-        // frosted-glass approximation that works with the current egui renderer.
-        .fill(Palette::with_alpha(
-            p.card,
-            if p.light {
-                224.0 / 255.0
-            } else {
-                238.0 / 255.0
-            },
-        ))
+        // Configurable translucent tint; true backdrop blur is not available here.
+        .fill(Palette::with_alpha(p.card, p.surface_alpha))
         .stroke(Stroke::new(1.0, p.border))
         .corner_radius(CornerRadius::same(RADIUS))
         .inner_margin(egui::Margin::same(20))
@@ -463,7 +455,7 @@ pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Respons
         range,
         format,
     } = spec;
-    let width = ui.available_width().clamp(140.0, 320.0);
+    let width = ui.available_width().clamp(140.0, 420.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 46.0), Sense::click_and_drag());
     let mut resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     if let Some(help) = help {

@@ -461,14 +461,7 @@ fn activity(app: &mut App, ui: &mut Ui) {
     let text = p.text;
     let dim = p.dim;
     let faint = p.faint;
-    let card_fill = Palette::with_alpha(
-        p.card,
-        if p.light {
-            224.0 / 255.0
-        } else {
-            238.0 / 255.0
-        },
-    );
+    let card_fill = Palette::with_alpha(p.card, p.surface_alpha);
     let border = p.border;
     let ok = p.ok;
     let shadow = if p.light {
@@ -685,22 +678,8 @@ pub fn mini_pad_card(app: &App, ui: &mut Ui, slot: usize) -> bool {
     let lift = -2.0 * hover;
     let rect = rect.translate(vec2(0.0, lift));
     let fill = Palette::mix(
-        Palette::with_alpha(
-            p.card,
-            if p.light {
-                224.0 / 255.0
-            } else {
-                238.0 / 255.0
-            },
-        ),
-        Palette::with_alpha(
-            p.elevated,
-            if p.light {
-                230.0 / 255.0
-            } else {
-                242.0 / 255.0
-            },
-        ),
+        Palette::with_alpha(p.card, p.surface_alpha),
+        Palette::with_alpha(p.elevated, (p.surface_alpha + 0.05).min(0.80)),
         hover,
     );
     let sh = egui::epaint::Shadow {

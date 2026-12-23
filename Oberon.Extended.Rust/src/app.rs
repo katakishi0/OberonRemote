@@ -193,7 +193,8 @@ impl App {
             .store(settings.background_xinput, Ordering::Relaxed);
         crate::ui::fonts::install(&cc.egui_ctx);
         let theme_key = (settings.theme, settings.accent);
-        let palette = palette(settings.theme, settings.accent);
+        let mut palette = palette(settings.theme, settings.accent);
+        palette.surface_alpha = 1.0 - settings.card_transparency;
         let logo = load_icon_texture(&cc.egui_ctx, palette.accent);
         input::spawn(rt.clone());
         let app = Self {
@@ -293,6 +294,7 @@ impl App {
             self.palette = palette(key.0, key.1);
             self.logo = load_icon_texture(ctx, self.palette.accent);
         }
+        self.palette.surface_alpha = 1.0 - self.settings.card_transparency.clamp(0.20, 0.70);
         ui::theme::apply_style(ctx, &self.palette);
     }
 

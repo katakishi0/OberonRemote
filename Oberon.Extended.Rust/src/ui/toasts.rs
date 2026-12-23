@@ -80,14 +80,15 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 color: Color32::from_black_alpha((60.0 * alpha) as u8),
             };
             painter.add(shadow.as_shape(rect, CornerRadius::same(14)));
+            let base_alpha = (1.0 - app.settings.toast_transparency.clamp(0.20, 0.70)) * 255.0;
             let fill = if p.light {
-                Color32::from_rgba_unmultiplied(255, 255, 255, (232.0 * alpha) as u8)
+                Color32::from_rgba_unmultiplied(255, 255, 255, (base_alpha * alpha) as u8)
             } else {
                 Color32::from_rgba_unmultiplied(
                     p.elevated.r(),
                     p.elevated.g(),
                     p.elevated.b(),
-                    (232.0 * alpha) as u8,
+                    (base_alpha * alpha) as u8,
                 )
             };
             painter.rect_filled(rect, CornerRadius::same(14), fill);

@@ -28,6 +28,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         header(ui, app, "Preferências", &title, &subtitle);
         appearance(app, ui);
         ui.add_space(14.0);
+        visual_customization(app, ui);
+        ui.add_space(14.0);
         controller(app, ui);
         ui.add_space(14.0);
         turbo(app, ui);
@@ -282,6 +284,91 @@ fn appearance(app: &mut App, ui: &mut Ui) {
     }
     if let Some(accent) = new_accent {
         app.settings.accent = accent;
+        app.mark_dirty();
+    }
+}
+
+fn visual_customization(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut cards = app.settings.card_transparency;
+    let mut toasts = app.settings.toast_transparency;
+    let kicker = lang.pick("Personalização visual", "Visual customization");
+    let title = lang.pick("Transparência", "Transparency");
+    let text = lang.pick(
+        "Ajuste quanto do fundo aparece através dos cartões e notificações.",
+        "Choose how much of the background shows through cards and notifications.",
+    );
+    section_card(&p, ui, kicker, title, text, |ui| {
+        slider(
+            ui,
+            &p,
+            ui.scope_id().with("card-transparency"),
+            SliderSpec {
+                label: lang.pick("Transparência dos cartões", "Card transparency"),
+                help: Some(lang.pick(
+                    "Controla a transparência dos painéis, cartões e áreas de registro. Maior valor deixa mais fundo visível.",
+                    "Controls panels, cards and log surfaces. Higher values reveal more of the background.",
+                )),
+                value: &mut cards,
+                range: 0.20..=0.70,
+                format: Box::new(|v| format!("{:.0}%", v * 100.0)),
+            },
+        );
+        slider(
+            ui,
+            &p,
+            ui.scope_id().with("toast-transparency"),
+            SliderSpec {
+                label: lang.pick("Transparência das notificações", "Notification transparency"),
+                help: Some(lang.pick(
+                    "Controla o fundo de avisos como ‘Servidor iniciado’. O texto permanece nítido.",
+                    "Controls notification backgrounds such as ‘Server started’. Text stays crisp.",
+                )),
+                value: &mut toasts,
+                range: 0.20..=0.70,
+                format: Box::new(|v| format!("{:.0}%", v * 100.0)),
+            },
+        );
+        ui.add_space(8.0);
+        let preview_alpha = (1.0 - toasts).clamp(0.30, 0.80);
+        egui::Frame::new()
+            .fill(Palette::with_alpha(p.elevated, preview_alpha))
+            .stroke(Stroke::new(1.0, p.border))
+            .corner_radius(CornerRadius::same(12))
+            .inner_margin(egui::Margin::symmetric(14, 10))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("●").color(p.ok));
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(lang.pick("Servidor iniciado", "Server started"))
+                                .font(fonts::semibold(13.0))
+                                .color(p.text),
+                        );
+                        ui.label(
+                            egui::RichText::new(
+                                lang.pick("Prévia da notificação", "Notification preview"),
+                            )
+                            .font(fonts::medium(11.5))
+                            .color(p.dim),
+                        );
+                    });
+                    ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("{:.0}%", toasts * 100.0))
+                                .font(fonts::semibold(11.0))
+                                .color(p.accent),
+                        );
+                    });
+                });
+            });
+    });
+    if (cards - app.settings.card_transparency).abs() > f32::EPSILON
+        || (toasts - app.settings.toast_transparency).abs() > f32::EPSILON
+    {
+        app.settings.card_transparency = cards.clamp(0.20, 0.70);
+        app.settings.toast_transparency = toasts.clamp(0.20, 0.70);
         app.mark_dirty();
     }
 }
