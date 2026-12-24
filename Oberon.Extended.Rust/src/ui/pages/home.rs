@@ -72,48 +72,185 @@ fn hero(app: &mut App, ui: &mut Ui) {
     let width = ui.available_width();
     widgets::card_show(ui, &p, |ui| {
         ui.set_width((width - 40.0).max(40.0));
-        ui.horizontal(|ui| {
-            // Left: title + power button
-            ui.vertical(|ui| {
-                widgets::kicker(ui, &p, "Servidor local");
-                let (t, sub) = if running {
-                    (
-                        lang.pick("Servidor ativo", "Server running"),
-                        lang.pick(
-                            "Aguardando o app Oberon no Xbox solicitar os comandos do controle.",
-                            "Waiting for the Oberon app on Xbox to request input.",
-                        ),
-                    )
-                } else {
-                    (
-                        lang.pick("Servidor parado", "Server stopped"),
-                        lang.pick(
-                            "Inicie o servidor para começar a jogar.",
-                            "Start the server to begin playing.",
-                        ),
-                    )
-                };
-                ui.add(egui::Label::new(
-                    egui::RichText::new(t)
-                        .font(fonts::heading(26.0))
-                        .color(p.text),
-                ));
-                ui.add(egui::Label::new(
-                    egui::RichText::new(sub)
-                        .font(fonts::medium(13.5))
-                        .color(p.dim),
-                ));
-                ui.add_space(16.0);
-                ui.horizontal(|ui| {
-                    let label = if running {
-                        lang.pick("Parar servidor", "Stop server")
+        let ip = primary_display_ip(app);
+        let value = if app.settings.port == crate::core::protocol::DEFAULT_PORT {
+            ip
+        } else {
+            format!("{ip}:{}", app.settings.port)
+        };
+        ui.horizontal_top(|ui| {
+            let left_w = ui.available_width() * 0.39;
+            ui.allocate_ui_with_layout(
+                vec2(left_w, 0.0),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    ui.set_width(left_w);
+                    widgets::kicker(ui, &p, lang.pick("Conexão", "Connection"));
+                    let title = if running {
+                        lang.pick("Pronto para conectar", "Ready to connect")
                     } else {
-                        lang.pick("Iniciar servidor", "Start server")
+                        lang.pick("Ative para começar", "Turn on to get started")
                     };
+                    ui.label(
+                        egui::RichText::new(title)
+                            .font(fonts::heading(23.0))
+                            .color(p.text),
+                    );
+                    ui.add_space(3.0);
+                    ui.label(
+                        egui::RichText::new(if running {
+                            lang.pick(
+                                "No Xbox, abra o Oberon Remote Input e use o endereço ao lado.",
+                                "On Xbox, open Oberon Remote Input and use the address beside this message.",
+                            )
+                        } else {
+                            lang.pick(
+                                "Ative a conexão para aceitar o Xbox.",
+                                "Turn on the connection to accept your Xbox.",
+                            )
+                        })
+                        .font(fonts::medium(13.0))
+                        .color(p.dim),
+                    );
+                    if !running {
+                        ui.add_space(12.0);
+                        if button_sized(
+                            ui,
+                            &p,
+                            lang.pick("Ativar conexão", "Turn on connection"),
+                            Some(Icon::Power),
+                            ButtonKind::Primary,
+                            Some(190.0),
+                            true,
+                        )
+                        .clicked()
+                        {
+                            app.start_server();
+                        }
+                    }
+                },
+            );
+            ui.add_space(18.0);
+            ui.allocate_ui_with_layout(
+                vec2(ui.available_width(), 0.0),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        egui::RichText::new(lang.pick(
+                            "Endereço para digitar no Xbox",
+                            "Address to enter on Xbox",
+                        ))
+                        .font(fonts::semibold(13.0))
+                        .color(p.dim),
+                    );
+                    ui.add_space(7.0);
+                    let copied = app
+                        .copied
+                        .as_ref()
+                        .is_some_and(|(v, at)| *v == value && app.time - at < 2.0);
+                    if copy_field(ui, &p, &value, copied) {
+                        ui.ctx().copy_text(value.clone());
+                        app.copied = Some((value.clone(), app.time));
+                        let msg = app.t("Endereço copiado", "Address copied").to_string();
+                        app.toast(crate::app::ToastKind::Info, msg, value.clone());
+                    }
+                    ui.add_space(5.0);
+                    ui.label(
+                        egui::RichText::new(lang.pick(
+                            "Clique no endereço para copiar.",
+                            "Click the address to copy it.",
+                        ))
+                        .font(fonts::medium(11.5))
+                        .color(p.faint),
+                    );
+                },
+            );
+        });
+
+        if let Some(err) = app.server_error.clone() {
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                draw_icon(
+                    ui.painter(),
+                    Rect::from_center_size(
+                        ui.cursor().left_center() + vec2(8.0, 0.0),
+                        vec2(14.0, 14.0),
+                    ),
+                    Icon::Warning,
+                    p.danger,
+                    1.6,
+                );
+                ui.add_space(20.0);
+                ui.label(
+                    egui::RichText::new(err)
+                        .font(fonts::medium(12.5))
+                        .color(p.danger),
+                );
+            });
+        }
+
+        ui.add_space(10.0);
+        egui::CollapsingHeader::new(lang.pick("Avançado", "Advanced"))
+            .id_salt("home-advanced")
+            .default_open(
+                app.preview
+                    .as_ref()
+                    .is_some_and(|preview| preview.home_advanced),
+            )
+            .show(ui, |ui| {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(lang.pick("Estado do servidor", "Server status"))
+                            .font(fonts::medium(12.5))
+                            .color(p.dim),
+                    );
+                    ui.label(
+                        egui::RichText::new(if running {
+                            lang.pick("Ativo", "Running")
+                        } else {
+                            lang.pick("Parado", "Stopped")
+                        })
+                        .font(fonts::semibold(12.5))
+                        .color(if running { p.ok } else { p.faint }),
+                    );
+                });
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(lang.pick("Porta", "Port"))
+                            .font(fonts::medium(12.5))
+                            .color(p.faint),
+                    );
+                    let mut port = app.settings.port as i32;
+                    let resp = ui.add(
+                        egui::DragValue::new(&mut port)
+                            .range(1..=65535)
+                            .speed(1)
+                            .custom_formatter(|n, _| format!("{}", n as u16)),
+                    );
+                    if resp.changed() {
+                        app.settings.port = port as u16;
+                        app.mark_dirty();
+                        if app.is_running() {
+                            app.stop_server();
+                            app.start_server();
+                        }
+                    }
+                    ui.add_space(12.0);
+                    bind_ip_picker(app, ui);
+                });
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
                     if button_sized(
                         ui,
                         &p,
-                        label,
+                        if running {
+                            lang.pick("Parar servidor", "Stop server")
+                        } else {
+                            lang.pick("Iniciar servidor", "Start server")
+                        },
                         Some(Icon::Power),
                         if running {
                             ButtonKind::Danger
@@ -135,7 +272,11 @@ fn hero(app: &mut App, ui: &mut Ui) {
                     if button_sized(
                         ui,
                         &p,
-                        lang.pick("Pausar", "Pause"),
+                        if paused {
+                            lang.pick("Retomar", "Resume")
+                        } else {
+                            lang.pick("Pausar", "Pause")
+                        },
                         Some(if paused { Icon::Play } else { Icon::Pause }),
                         ButtonKind::Secondary,
                         Some(110.0),
@@ -146,92 +287,18 @@ fn hero(app: &mut App, ui: &mut Ui) {
                         app.rt.server.set_paused(!paused);
                     }
                 });
-                if let Some(err) = app.server_error.clone() {
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        draw_icon(
-                            ui.painter(),
-                            Rect::from_center_size(
-                                ui.cursor().left_center() + vec2(8.0, 0.0),
-                                vec2(14.0, 14.0),
-                            ),
-                            Icon::Warning,
-                            p.danger,
-                            1.6,
-                        );
-                        ui.add_space(20.0);
-                        ui.label(
-                            egui::RichText::new(err)
-                                .font(fonts::medium(12.5))
-                                .color(p.danger),
-                        );
-                    });
-                }
             });
-            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                let w = ui.available_width().min(420.0);
-                ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
-                    ui.set_width(w);
-                    ui.vertical(|ui| {
-                        let label = lang.pick(
-                            "Digite este endereço no app Oberon do Xbox",
-                            "Type this address into the Oberon app on your Xbox",
-                        );
-                        ui.label(
-                            egui::RichText::new(label)
-                                .font(fonts::semibold(12.5))
-                                .color(p.dim),
-                        );
-                        ui.add_space(4.0);
-                        let ip = primary_display_ip(app);
-                        let value = if app.settings.port == crate::core::protocol::DEFAULT_PORT {
-                            ip.clone()
-                        } else {
-                            format!("{ip}:{}", app.settings.port)
-                        };
-                        let copied = app
-                            .copied
-                            .as_ref()
-                            .is_some_and(|(v, at)| *v == value && app.time - at < 2.0);
-                        if copy_field(ui, &p, &value, copied) {
-                            ui.ctx().copy_text(value.clone());
-                            app.copied = Some((value.clone(), app.time));
-                            let msg = app.t("Endereço copiado", "Address copied").to_string();
-                            app.toast(crate::app::ToastKind::Info, msg, value);
-                        }
-                        ui.add_space(10.0);
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                egui::RichText::new(lang.pick("Porta", "Port"))
-                                    .font(fonts::medium(12.5))
-                                    .color(p.faint),
-                            );
-                            let mut port = app.settings.port as i32;
-                            let resp = ui.add(
-                                egui::DragValue::new(&mut port)
-                                    .range(1..=65535)
-                                    .speed(1)
-                                    .custom_formatter(|n, _| format!("{}", n as u16)),
-                            );
-                            if resp.changed() {
-                                app.settings.port = port as u16;
-                                app.mark_dirty();
-                                if app.is_running() {
-                                    app.stop_server();
-                                    app.start_server();
-                                }
-                            }
-                            ui.add_space(12.0);
-                            bind_ip_picker(app, ui);
-                        });
-                    });
-                });
-            });
-        });
     });
 }
 
 pub fn primary_display_ip(app: &App) -> String {
+    if let Some(ip) = app
+        .preview
+        .as_ref()
+        .and_then(|preview| preview.address_override)
+    {
+        return ip.to_string();
+    }
     let bind = app.settings.bind_ip.trim();
     if !bind.is_empty() && bind != "0.0.0.0" {
         return bind.to_string();
@@ -272,7 +339,7 @@ pub fn bind_ip_picker(app: &mut App, ui: &mut Ui) {
     painter.text(
         pos2(rect.left() + 10.0, rect.center().y),
         Align2::LEFT_CENTER,
-        format!("Escutar em: {label}"),
+        format!("{}: {label}", lang.pick("Escutar em", "Listen on")),
         fonts::medium(12.5),
         p.dim,
     );
@@ -354,10 +421,10 @@ fn quick_steps(app: &mut App, ui: &mut Ui) {
         let steps = [
             (
                 running,
-                lang.pick("Servidor no PC", "PC server"),
+                lang.pick("Endereço do PC", "PC address"),
                 lang.pick(
-                    "Inicie o servidor e anote o endereço exibido.",
-                    "Start the server and note the address shown.",
+                    "Use o endereço acima no app Oberon Remote Input do Xbox.",
+                    "Enter the address above in Oberon Remote Input on Xbox.",
                 ),
             ),
             (

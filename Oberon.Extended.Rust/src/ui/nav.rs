@@ -213,109 +213,112 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         app.set_page(page);
     }
 
-    // Bottom server card
-    let card = Rect::from_min_size(
-        pos2(rect.left() + pad * 0.75, rect.bottom() - 154.0),
-        vec2(list_rect.width(), 92.0),
-    );
-    let running = app.is_running();
-    painter.rect_filled(
-        card,
-        CornerRadius::same(14),
-        Palette::with_alpha(
-            p.card,
-            if p.light {
-                224.0 / 255.0
-            } else {
-                238.0 / 255.0
-            },
-        ),
-    );
-    painter.rect_stroke(
-        card,
-        CornerRadius::same(14),
-        Stroke::new(1.0, p.border),
-        StrokeKind::Inside,
-    );
-    let dot = pos2(card.left() + 18.0, card.top() + 22.0);
-    let color = if running { p.ok } else { p.faint };
-    if running {
-        let b = anim::breathe(app.time, 2.2);
-        painter.circle_filled(
-            dot,
-            4.0 + b * 5.0,
-            Palette::with_alpha(color, 0.3 * (1.0 - b)),
+    if app.page != Page::Home {
+        // Bottom server card
+        let card = Rect::from_min_size(
+            pos2(rect.left() + pad * 0.75, rect.bottom() - 154.0),
+            vec2(list_rect.width(), 92.0),
         );
-    }
-    painter.circle_filled(dot, 4.0, color);
-    painter.text(
-        pos2(dot.x + 12.0, dot.y),
-        Align2::LEFT_CENTER,
-        app.t("Servidor", "Server"),
-        fonts::semibold(13.5),
-        p.text,
-    );
-    let status = if running {
-        format!("{} · {}", app.t("ativo", "running"), app.settings.port)
-    } else {
-        app.t("parado", "stopped").to_string()
-    };
-    painter.text(
-        pos2(card.left() + 18.0, card.top() + 48.0),
-        Align2::LEFT_CENTER,
-        status,
-        fonts::mono(12.0),
-        p.dim,
-    );
-    let uptime = app.uptime().map(|d| {
-        format!(
-            "{:02}:{:02}:{:02}",
-            d.as_secs() / 3600,
-            d.as_secs() / 60 % 60,
-            d.as_secs() % 60
-        )
-    });
-    if let Some(u) = uptime {
-        painter.text(
-            pos2(card.left() + 18.0, card.top() + 70.0),
-            Align2::LEFT_CENTER,
-            format!("uptime {u}"),
-            fonts::mono(11.0),
-            p.faint,
+        let running = app.is_running();
+        painter.rect_filled(
+            card,
+            CornerRadius::same(14),
+            Palette::with_alpha(
+                p.card,
+                if p.light {
+                    224.0 / 255.0
+                } else {
+                    238.0 / 255.0
+                },
+            ),
         );
-    }
-    let btn = Rect::from_center_size(pos2(card.right() - 26.0, card.center().y), vec2(34.0, 34.0));
-    let response = ui.interact(btn, ui.scope_id().with("nav-power"), Sense::click());
-    let hover = ui.ctx().animate_bool_with_time(
-        ui.scope_id().with("nav-power-h"),
-        response.hovered(),
-        0.15,
-    );
-    let fill = if running {
-        Palette::mix(p.card_alt, p.danger, 0.12 + hover * 0.15)
-    } else {
-        Palette::mix(p.card_alt, p.accent, 0.12 + hover * 0.15)
-    };
-    painter.rect_filled(btn, CornerRadius::same(10), fill);
-    draw_icon(
-        &painter,
-        Rect::from_center_size(btn.center(), vec2(16.0, 16.0)),
-        Icon::Power,
-        if running { p.danger } else { p.accent },
-        1.8,
-    );
-    if response.clicked() {
+        painter.rect_stroke(
+            card,
+            CornerRadius::same(14),
+            Stroke::new(1.0, p.border),
+            StrokeKind::Inside,
+        );
+        let dot = pos2(card.left() + 18.0, card.top() + 22.0);
+        let color = if running { p.ok } else { p.faint };
         if running {
-            app.stop_server();
-        } else {
-            app.start_server();
+            let b = anim::breathe(app.time, 2.2);
+            painter.circle_filled(
+                dot,
+                4.0 + b * 5.0,
+                Palette::with_alpha(color, 0.3 * (1.0 - b)),
+            );
         }
+        painter.circle_filled(dot, 4.0, color);
+        painter.text(
+            pos2(dot.x + 12.0, dot.y),
+            Align2::LEFT_CENTER,
+            app.t("Servidor", "Server"),
+            fonts::semibold(13.5),
+            p.text,
+        );
+        let status = if running {
+            format!("{} · {}", app.t("ativo", "running"), app.settings.port)
+        } else {
+            app.t("parado", "stopped").to_string()
+        };
+        painter.text(
+            pos2(card.left() + 18.0, card.top() + 48.0),
+            Align2::LEFT_CENTER,
+            status,
+            fonts::mono(12.0),
+            p.dim,
+        );
+        let uptime = app.uptime().map(|d| {
+            format!(
+                "{:02}:{:02}:{:02}",
+                d.as_secs() / 3600,
+                d.as_secs() / 60 % 60,
+                d.as_secs() % 60
+            )
+        });
+        if let Some(u) = uptime {
+            painter.text(
+                pos2(card.left() + 18.0, card.top() + 70.0),
+                Align2::LEFT_CENTER,
+                format!("uptime {u}"),
+                fonts::mono(11.0),
+                p.faint,
+            );
+        }
+        let btn =
+            Rect::from_center_size(pos2(card.right() - 26.0, card.center().y), vec2(34.0, 34.0));
+        let response = ui.interact(btn, ui.scope_id().with("nav-power"), Sense::click());
+        let hover = ui.ctx().animate_bool_with_time(
+            ui.scope_id().with("nav-power-h"),
+            response.hovered(),
+            0.15,
+        );
+        let fill = if running {
+            Palette::mix(p.card_alt, p.danger, 0.12 + hover * 0.15)
+        } else {
+            Palette::mix(p.card_alt, p.accent, 0.12 + hover * 0.15)
+        };
+        painter.rect_filled(btn, CornerRadius::same(10), fill);
+        draw_icon(
+            &painter,
+            Rect::from_center_size(btn.center(), vec2(16.0, 16.0)),
+            Icon::Power,
+            if running { p.danger } else { p.accent },
+            1.8,
+        );
+        if response.clicked() {
+            if running {
+                app.stop_server();
+            } else {
+                app.start_server();
+            }
+        }
+        response.on_hover_text(if running {
+            app.t("Parar servidor", "Stop server")
+        } else {
+            app.t("Iniciar servidor", "Start server")
+        });
     }
-    response.on_hover_text(if running {
-        app.t("Parar servidor", "Stop server")
-    } else {
-        app.t("Iniciar servidor", "Start server")
-    });
 
     // Language switch at the very bottom
     let lang_rect = Rect::from_min_size(

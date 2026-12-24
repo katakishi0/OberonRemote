@@ -137,6 +137,10 @@ pub struct Preview {
     pub settings_override: Option<Settings>,
     /// Open the command palette in a deterministic UI preview.
     pub command_palette: bool,
+    /// Open the Home advanced disclosure in a deterministic UI preview.
+    pub home_advanced: bool,
+    /// Optional illustrative LAN address; never used outside preview mode.
+    pub address_override: Option<Ipv4Addr>,
 }
 
 pub struct App {
@@ -205,6 +209,10 @@ impl App {
         let logo = load_icon_texture(&cc.egui_ctx, palette.accent);
         input::spawn(rt.clone());
         let command_palette_open = preview.as_ref().is_some_and(|p| p.command_palette);
+        let preview_ip = preview.as_ref().and_then(|p| p.address_override);
+        let local_ips = preview_ip
+            .map(|ip| vec![ip])
+            .unwrap_or_else(net::local_ipv4_addresses);
         let app = Self {
             rt,
             palette,
@@ -232,7 +240,7 @@ impl App {
             time: 0.0,
             dirty_at: None,
             log_cache: None,
-            local_ips: net::local_ipv4_addresses(),
+            local_ips,
             ips_at: 0.0,
             preview,
             uptime_start: None,
@@ -606,6 +614,7 @@ impl App {
             self.time,
             self.settings.reduce_motion,
             self.settings.theme == ThemeId::XboxGreen,
+            self.settings.background_style,
         );
         let width = ui.available_width();
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(ui.max_rect()));
@@ -750,6 +759,13 @@ pub fn window_icon() -> Option<egui::IconData> {
 
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if !self.demo
+            && self.settings.minimize_on_close
+            && ctx.input(|i| i.viewport().close_requested())
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         let now = ctx.input(|i| i.time);
         let dt = if self.time == 0.0 {
             0.016

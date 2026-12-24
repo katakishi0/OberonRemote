@@ -66,6 +66,49 @@ impl ThemeId {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum BackgroundStyle {
+    /// Existing ambient glows and orbs; kept as the upgrade default.
+    #[default]
+    Ambient,
+    /// Flowing ribbons inspired by the PlayStation 3 XMB background.
+    Xmb,
+    Orbit,
+    Particles,
+    Static,
+}
+
+impl BackgroundStyle {
+    pub const ALL: [BackgroundStyle; 5] = [
+        BackgroundStyle::Ambient,
+        BackgroundStyle::Xmb,
+        BackgroundStyle::Orbit,
+        BackgroundStyle::Particles,
+        BackgroundStyle::Static,
+    ];
+
+    pub fn name(self) -> (&'static str, &'static str) {
+        match self {
+            BackgroundStyle::Ambient => ("Brilho ambiente", "Ambient glow"),
+            BackgroundStyle::Xmb => ("Ondas XMB", "XMB waves"),
+            BackgroundStyle::Orbit => ("Órbitas", "Orbit"),
+            BackgroundStyle::Particles => ("Partículas", "Particles"),
+            BackgroundStyle::Static => ("Estático", "Static"),
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Some(match value.to_ascii_lowercase().as_str() {
+            "ambient" | "glow" | "ambiente" => BackgroundStyle::Ambient,
+            "xmb" => BackgroundStyle::Xmb,
+            "orbit" | "orbita" | "órbita" => BackgroundStyle::Orbit,
+            "particles" | "particulas" | "partículas" => BackgroundStyle::Particles,
+            "static" | "off" | "estatico" | "estático" => BackgroundStyle::Static,
+            _ => return None,
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct KeyMap {
     keys: BTreeMap<String, u16>,
@@ -126,8 +169,10 @@ pub struct Settings {
     pub background_xinput: bool,
     pub keymap: KeyMap,
     pub animations: bool,
+    pub background_style: BackgroundStyle,
     pub show_logs_home: bool,
     pub reduce_motion: bool,
+    pub minimize_on_close: bool,
     /// 0.20–0.70; higher values let more of the animated backdrop show through.
     pub card_transparency: f32,
     /// 0.20–0.70; independent opacity control for toast notifications.
@@ -160,8 +205,10 @@ impl Default for Settings {
             background_xinput: true,
             keymap: KeyMap::default(),
             animations: true,
+            background_style: BackgroundStyle::default(),
             show_logs_home: true,
             reduce_motion: false,
+            minimize_on_close: false,
             card_transparency: 0.45,
             toast_transparency: 0.55,
         }
@@ -257,6 +304,8 @@ mod tests {
         assert!(partial.background_xinput);
         assert_eq!(partial.card_transparency, 0.45);
         assert_eq!(partial.toast_transparency, 0.55);
+        assert_eq!(partial.background_style, BackgroundStyle::Ambient);
+        assert!(!partial.minimize_on_close);
         let disabled: Settings = serde_json::from_str(r#"{"background_xinput":false}"#).unwrap();
         assert!(!disabled.background_xinput);
     }
@@ -272,5 +321,18 @@ mod tests {
         assert_eq!(s, back);
         assert_eq!(back.card_transparency, 0.60);
         assert_eq!(back.toast_transparency, 0.35);
+    }
+
+    #[test]
+    fn background_and_close_preferences_roundtrip() {
+        let s = Settings {
+            background_style: BackgroundStyle::Xmb,
+            minimize_on_close: true,
+            ..Default::default()
+        };
+        let back: Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(s, back);
+        assert_eq!(BackgroundStyle::parse("XMB"), Some(BackgroundStyle::Xmb));
+        assert_eq!(BackgroundStyle::parse("off"), Some(BackgroundStyle::Static));
     }
 }

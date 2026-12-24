@@ -5,7 +5,7 @@ use egui::{
 };
 
 use crate::app::{App, Modal};
-use crate::core::settings::{Lang, ThemeId};
+use crate::core::settings::{BackgroundStyle, Lang, ThemeId};
 use crate::ui::fonts;
 use crate::ui::icons::{draw as draw_icon, Icon};
 use crate::ui::theme::{palette, Palette, ACCENTS};
@@ -28,6 +28,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         header(ui, app, "Preferências", &title, &subtitle);
         appearance(app, ui);
         ui.add_space(14.0);
+        background_customization(app, ui);
+        ui.add_space(14.0);
         visual_customization(app, ui);
         ui.add_space(14.0);
         controller(app, ui);
@@ -35,6 +37,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         turbo(app, ui);
         ui.add_space(14.0);
         network(app, ui);
+        ui.add_space(14.0);
+        window_behavior(app, ui);
         ui.add_space(14.0);
         dashboard(app, ui);
         ui.add_space(20.0);
@@ -700,5 +704,93 @@ pub fn open_path(path: &std::path::Path) -> std::io::Result<()> {
             .arg(path)
             .spawn()
             .map(|_| ())
+    }
+}
+
+fn background_customization(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let time = app.time;
+    let reduce_motion = app.settings.reduce_motion;
+    let mut selected = app.settings.background_style;
+    section_card(
+        &p,
+        ui,
+        lang.pick("Personalização visual", "Visual customization"),
+        lang.pick("Fundo animado", "Animated background"),
+        lang.pick(
+            "Escolha um estilo. O XMB lembra as ondas do menu do PS3; Estático desliga o movimento decorativo.",
+            "Choose a style. XMB recalls the PS3 menu waves; Static turns decorative motion off.",
+        ),
+        |ui| {
+            let (name_pt, name_en) = selected.name();
+            egui::ComboBox::from_id_salt("background-style")
+                .selected_text(lang.pick(name_pt, name_en))
+                .width(260.0)
+                .show_ui(ui, |ui| {
+                    for style in BackgroundStyle::ALL {
+                        let (pt, en) = style.name();
+                        ui.selectable_value(&mut selected, style, lang.pick(pt, en));
+                    }
+                });
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new(lang.pick("Prévia", "Preview"))
+                    .font(fonts::medium(11.5))
+                    .color(p.faint),
+            );
+            let (rect, _) =
+                ui.allocate_exact_size(vec2(ui.available_width(), 112.0), Sense::hover());
+            crate::ui::background::paint_preview(
+                ui.painter(),
+                rect,
+                &p,
+                time,
+                reduce_motion,
+                selected,
+            );
+            ui.painter().rect_stroke(
+                rect,
+                CornerRadius::same(12),
+                Stroke::new(1.0, p.border),
+                StrokeKind::Inside,
+            );
+        },
+    );
+    if selected != app.settings.background_style {
+        app.settings.background_style = selected;
+        app.mark_dirty();
+    }
+}
+
+fn window_behavior(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut minimize = app.settings.minimize_on_close;
+    section_card(
+        &p,
+        ui,
+        lang.pick("Janela", "Window"),
+        lang.pick("Ao fechar", "On close"),
+        lang.pick(
+            "Escolha se o botão de fechar encerra o app ou apenas o minimiza.",
+            "Choose whether the close button exits the app or only minimizes it.",
+        ),
+        |ui| {
+            setting_row(
+                ui,
+                &p,
+                lang.pick("Minimizar em vez de fechar", "Minimize instead of closing"),
+                lang.pick(
+                    "Mantém o app e o servidor ativos em segundo plano. Desative para sair completamente.",
+                    "Keeps the app and server running in the background. Turn off to exit completely.",
+                ),
+                |ui| toggle(ui, &p, ui.scope_id().with("minimize-on-close"), &mut minimize),
+            );
+        },
+    );
+    if minimize != app.settings.minimize_on_close {
+        app.settings.minimize_on_close = minimize;
+        app.mark_dirty();
     }
 }

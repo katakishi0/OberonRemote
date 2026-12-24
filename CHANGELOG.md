@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0] - 2026-12-24
+
+### Added
+- Five selectable background styles: Ambient, PS3 XMB-inspired waves, Orbits, Particles, and Static, with a preview in Settings.
+- Optional “Minimize instead of close” behavior. When enabled, closing the window minimizes it while the app and server keep running.
+- Visual previews for the background variants, simplified Home, Advanced details, and Settings.
+
+### Changed
+- Simplified Home for first-time users: the connection address stays easy to find and copy, while technical server details move under “Advanced”.
+- Expanding or collapsing “Advanced” only changes what is displayed; it does not start, stop, or reconfigure the server. The existing automatic server startup remains enabled by default.
+- All background styles respect the reduced-motion preference; Static does not animate.
+
+### Validation
+- `cargo fmt --all -- --check`, strict Clippy, 17 unit tests, 8 protocol integration tests, and a local Linux release build pass.
+- The v1.3.0 tag triggers GitHub Actions to validate and package Linux x64 and Windows x64 builds.
+
 ## [1.2.1] - 2026-12-23
 
 ### Added

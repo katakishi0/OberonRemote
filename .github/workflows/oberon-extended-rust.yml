@@ -20,7 +20,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   PROJECT: Oberon.Extended.Rust
-  VERSION: 1.2.1
+  VERSION: 1.3.0
 
 jobs:
   linux:
@@ -156,7 +156,7 @@ jobs:
           if ($help -notmatch '--demo') { throw '--help did not list --demo' }
           $ver = & .\Oberon.Extended.exe --version 2>&1 | Out-String
           $ver | Write-Host
-          if ($ver -notmatch '1\.2\.1') { throw '--version did not report 1.2.1' }
+          if ($ver -notmatch '1\.3\.0') { throw '--version did not report 1.3.0' }
 
       - name: Create portable ZIP
         shell: pwsh
@@ -216,8 +216,20 @@ jobs:
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
-          name: Oberon Extended Rust v1.2.1
-          generate_release_notes: true
+          name: Oberon Extended Rust v1.3.0
+          generate_release_notes: false
+          body: |
+            ## Added
+            - Five selectable backgrounds: Ambient, PS3 XMB-inspired waves, Orbits, Particles, and Static, with a settings preview.
+            - Optional “Minimize instead of close” behavior that keeps the app and server running while the window is minimized.
+
+            ## Changed
+            - Simplified Home for first-time users: the connection address remains easy to find and copy, while technical server details move under Advanced.
+            - Expanding or collapsing Advanced only changes visibility; it does not start or stop the server. Existing automatic server startup remains enabled by default.
+
+            ## Validation
+            - Formatting, strict Clippy, 17 unit tests, 8 protocol integration tests, and a local Linux release build passed.
+            - This tag runs GitHub Actions checks and builds release packages for Linux x64 and Windows x64.
           files: |
             release-assets/Oberon_Extended_Rust_Portable_Windows_x64.zip
             release-assets/Oberon_Extended_Rust_Setup_Windows_x64.exe

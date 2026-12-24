@@ -64,9 +64,11 @@ pub fn header(ui: &mut Ui, app: &mut App, kicker: &str, title: &str, subtitle: &
                     );
                 }
             });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                status_chips(app, ui);
-            });
+            if app.page != crate::app::Page::Home {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    status_chips(app, ui);
+                });
+            }
         });
     });
     ui.add_space(14.0);
