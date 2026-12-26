@@ -351,8 +351,8 @@ pub fn gamepad(painter: &egui::Painter, rect: Rect, pad: &PadVisual, p: &Palette
     let shake = pad.shake.max(0.0);
     let jitter = if shake > 0.001 {
         vec2(
-            ((time * 71.0) as f32).sin(),
-            ((time * 53.0 + 1.3) as f32).cos(),
+            crate::ui::anim::phase(time, 71.0, 0.0).sin(),
+            crate::ui::anim::phase(time, 53.0, 1.3).cos(),
         ) * (s * 0.012 * shake)
     } else {
         Vec2::ZERO

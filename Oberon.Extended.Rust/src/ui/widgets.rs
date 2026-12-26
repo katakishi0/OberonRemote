@@ -85,13 +85,16 @@ pub fn tiny_label(ui: &mut Ui, p: &Palette, text: &str) -> Response {
 /// Compact, keyboard-focusable information control for settings hints.
 pub fn info_button(ui: &mut Ui, p: &Palette, tooltip: &str) -> Response {
     let (rect, response) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::click());
-    let response = response
-        .on_hover_cursor(egui::CursorIcon::Help)
-        .on_hover_text(tooltip);
+    let response = response.on_hover_cursor(egui::CursorIcon::Help);
     if response.has_focus() && !response.hovered() {
         response.show_tooltip_text(tooltip);
     }
-    let color = if response.hovered() || response.has_focus() {
+    paint_info_control(ui, p, rect, &response, tooltip);
+    response
+}
+
+fn paint_info_control(ui: &Ui, p: &Palette, rect: Rect, response: &Response, text: &str) {
+    let color = if response.hovered() || response.has_focus() || response.clicked() {
         p.accent
     } else {
         p.faint
@@ -105,7 +108,59 @@ pub fn info_button(ui: &mut Ui, p: &Palette, tooltip: &str) -> Response {
         fonts::semibold(10.0),
         color,
     );
-    response
+
+    let ctx = ui.ctx();
+    let active_key = Id::NULL.with("active-info-popover");
+    let popup_rect_key = response.id.with("popup-rect");
+    if response.clicked() {
+        ctx.data_mut(|data| {
+            let active = data.get_temp::<Id>(active_key);
+            if active == Some(response.id) {
+                data.remove::<Id>(active_key);
+            } else {
+                data.insert_temp(active_key, response.id);
+            }
+        });
+    }
+
+    let active = ctx.data(|data| data.get_temp::<Id>(active_key));
+    if active != Some(response.id) {
+        return;
+    }
+    let previous_popup_rect = ctx.data(|data| data.get_temp::<Rect>(popup_rect_key));
+    let dismiss = ctx.input(|input| {
+        input.key_pressed(egui::Key::Escape)
+            || input.pointer.button_pressed(egui::PointerButton::Primary)
+                && input.pointer.interact_pos().is_some_and(|pos| {
+                    !rect.contains(pos)
+                        && !previous_popup_rect.is_some_and(|popup| popup.contains(pos))
+                })
+    });
+    if dismiss {
+        ctx.data_mut(|data| data.remove::<Id>(active_key));
+        return;
+    }
+
+    let pos = rect.right_top() + vec2(4.0, 2.0);
+    let area = egui::Area::new(response.id.with("info-popover"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(pos)
+        .show(ctx, |ui| {
+            ui.set_max_width(260.0);
+            egui::Frame::new()
+                .fill(p.elevated)
+                .stroke(Stroke::new(1.0, p.border_strong))
+                .corner_radius(CornerRadius::same(10))
+                .inner_margin(egui::Margin::symmetric(12, 10))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(text)
+                            .font(fonts::medium(12.5))
+                            .color(p.text),
+                    );
+                });
+        });
+    ctx.data_mut(|data| data.insert_temp(popup_rect_key, area.response.rect));
 }
 
 fn ring(painter: &egui::Painter, center: egui::Pos2, r: f32, color: Color32, width: f32) {
@@ -500,7 +555,7 @@ pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Respons
         fonts::medium(13.0),
         p.dim,
     );
-    if help.is_some() {
+    if let Some(help) = help {
         let label_width = painter
             .layout_no_wrap(label.to_owned(), fonts::medium(13.0), p.dim)
             .size()
@@ -509,14 +564,9 @@ pub fn slider(ui: &mut Ui, p: &Palette, id: Id, spec: SliderSpec<'_>) -> Respons
             (label_rect.left() + label_width + 12.0).min(label_rect.right() - 8.0),
             label_rect.center().y,
         );
-        painter.circle_stroke(center, 6.5, Stroke::new(1.0, p.accent));
-        painter.text(
-            center + vec2(0.0, -0.2),
-            Align2::CENTER_CENTER,
-            "i",
-            fonts::semibold(9.0),
-            p.accent,
-        );
+        let help_rect = Rect::from_center_size(center, vec2(18.0, 18.0));
+        let help_resp = ui.interact(help_rect, id.with("help-button"), Sense::click());
+        paint_info_control(ui, p, help_rect, &help_resp, help);
     }
     painter.text(
         Rect::from_min_size(

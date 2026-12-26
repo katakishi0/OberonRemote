@@ -20,8 +20,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let title = lang.pick("Configurações", "Settings").to_string();
     let subtitle = lang
         .pick(
-            "Personalize aparência, controles e rede.",
-            "Customize appearance, controllers and network.",
+            "Personalize aparência e controles.",
+            "Customize appearance and controller behavior.",
         )
         .to_string();
     page_scroll(ui, |ui| {
@@ -36,7 +36,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         ui.add_space(14.0);
         turbo(app, ui);
         ui.add_space(14.0);
-        network(app, ui);
+        update_preferences(app, ui);
         ui.add_space(14.0);
         window_behavior(app, ui);
         ui.add_space(14.0);
@@ -57,6 +57,22 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 app.open_modal(Modal::RestoreDefaults);
             }
         });
+    });
+}
+
+pub fn show_network(app: &mut App, ui: &mut Ui) {
+    let lang = app.settings.lang;
+    let title = lang.pick("Rede", "Network").to_string();
+    let subtitle = lang
+        .pick(
+            "Configure como o Xbox encontra o servidor e quando ele inicia.",
+            "Configure how the Xbox reaches the server and when it starts.",
+        )
+        .to_string();
+    page_scroll(ui, |ui| {
+        header(ui, app, "Conexão", &title, &subtitle);
+        ui.add_space(10.0);
+        network(app, ui);
     });
 }
 
@@ -596,7 +612,36 @@ fn network(app: &mut App, ui: &mut Ui) {
         "Port, listening interface and start-up.",
     );
     section_card(&p, ui, kicker, title, text, |ui| {
-        setting_row(ui, &p, lang.pick("Porta", "Port"), "26401", |ui| {
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Estado do servidor", "Server status"),
+            lang.pick(
+                "O servidor continua ativo enquanto esta janela estiver minimizada.",
+                "The server remains active while this window is minimized.",
+            ),
+            |ui| {
+                let running = app.is_running();
+                ui.label(
+                    egui::RichText::new(if running {
+                        lang.pick("Ativo", "Running")
+                    } else {
+                        lang.pick("Parado", "Stopped")
+                    })
+                    .font(fonts::semibold(12.5))
+                    .color(if running { p.ok } else { p.faint }),
+                );
+            },
+        );
+        setting_row(
+            ui,
+            &p,
+            lang.pick("Porta", "Port"),
+            lang.pick(
+                "Porta TCP usada pelo Xbox. Padrão: 26401; alterar reinicia o servidor ativo.",
+                "TCP port used by the Xbox. Default: 26401; changing it restarts the active server.",
+            ),
+            |ui| {
             let resp = ui.add(
                 egui::DragValue::new(&mut port)
                     .range(1..=65535)
@@ -606,7 +651,8 @@ fn network(app: &mut App, ui: &mut Ui) {
             if resp.changed() {
                 changed_port = Some(port as u16);
             }
-        });
+        },
+        );
         setting_row(
             ui,
             &p,
@@ -640,6 +686,76 @@ fn network(app: &mut App, ui: &mut Ui) {
                 app.start_server();
             }
         }
+    }
+}
+
+fn update_preferences(app: &mut App, ui: &mut Ui) {
+    let p = app.palette;
+    let lang = app.settings.lang;
+    let mut auto_update = app.settings.auto_update;
+    let mut apply_recommended = false;
+    section_card(
+        &p,
+        ui,
+        lang.pick("Para começar", "Getting started"),
+        lang.pick("Configurações recomendadas", "Recommended settings"),
+        lang.pick(
+            "Um perfil equilibrado para a maioria: servidor na rede local, captura suave e atualizações verificadas.",
+            "A balanced profile for most people: local-network server, responsive capture and verified updates.",
+        ),
+        |ui| {
+            setting_row(
+                ui,
+                &p,
+                lang.pick("Atualizar automaticamente", "Update automatically"),
+                lang.pick(
+                    "Verifica releases estáveis, baixa o pacote portátil compatível e valida o SHA-256 antes de instalar. Desative para impedir atualizações automáticas.",
+                    "Checks stable releases, downloads the matching portable package and validates SHA-256 before installing. Turn off to prevent automatic updates.",
+                ),
+                |ui| toggle(ui, &p, ui.scope_id().with("auto-update"), &mut auto_update),
+            );
+            ui.add_space(8.0);
+            if button_sized(
+                ui,
+                &p,
+                lang.pick("Aplicar perfil recomendado", "Apply recommended profile"),
+                Some(Icon::Check),
+                ButtonKind::Secondary,
+                None,
+                true,
+            )
+            .clicked()
+            {
+                apply_recommended = true;
+            }
+        },
+    );
+    if auto_update != app.settings.auto_update {
+        app.settings.auto_update = auto_update;
+        app.mark_dirty();
+        if auto_update {
+            app.check_updates_auto();
+        } else if app.auto_update_in_flight {
+            app.auto_update_cancelled = true;
+        }
+    }
+    if apply_recommended {
+        let previous_port = app.settings.port;
+        let running = app.is_running();
+        app.settings.apply_recommended();
+        app.mark_dirty();
+        if running && previous_port != app.settings.port {
+            app.stop_server();
+            app.start_server();
+        }
+        app.toast(
+            crate::app::ToastKind::Success,
+            lang.pick("Perfil aplicado", "Profile applied"),
+            lang.pick(
+                "Aparência e acessibilidade foram preservadas.",
+                "Appearance and accessibility settings were preserved.",
+            ),
+        );
     }
 }
 
@@ -712,6 +828,7 @@ fn background_customization(app: &mut App, ui: &mut Ui) {
     let lang = app.settings.lang;
     let time = app.time;
     let reduce_motion = app.settings.reduce_motion;
+    let mut animations = app.settings.animations;
     let mut selected = app.settings.background_style;
     section_card(
         &p,
@@ -723,6 +840,24 @@ fn background_customization(app: &mut App, ui: &mut Ui) {
             "Choose a style. XMB recalls the PS3 menu waves; Static turns decorative motion off.",
         ),
         |ui| {
+            setting_row(
+                ui,
+                &p,
+                lang.pick("Animações de fundo", "Background animations"),
+                lang.pick(
+                    "Desative para pausar o movimento decorativo. Reduzir movimento também mantém o fundo parado.",
+                    "Turn off to pause decorative motion. Reduce motion also keeps the background still.",
+                ),
+                |ui| {
+                    toggle(
+                        ui,
+                        &p,
+                        ui.scope_id().with("background-animations"),
+                        &mut animations,
+                    )
+                },
+            );
+            ui.add_space(8.0);
             let (name_pt, name_en) = selected.name();
             egui::ComboBox::from_id_salt("background-style")
                 .selected_text(lang.pick(name_pt, name_en))
@@ -746,7 +881,7 @@ fn background_customization(app: &mut App, ui: &mut Ui) {
                 rect,
                 &p,
                 time,
-                reduce_motion,
+                reduce_motion || !animations,
                 selected,
             );
             ui.painter().rect_stroke(
@@ -759,6 +894,10 @@ fn background_customization(app: &mut App, ui: &mut Ui) {
     );
     if selected != app.settings.background_style {
         app.settings.background_style = selected;
+        app.mark_dirty();
+    }
+    if animations != app.settings.animations {
+        app.settings.animations = animations;
         app.mark_dirty();
     }
 }

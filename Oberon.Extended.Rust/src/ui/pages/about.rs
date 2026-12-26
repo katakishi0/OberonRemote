@@ -99,12 +99,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             });
             ui.add_space(8.0);
             if checking {
-                let t = app.time as f32;
                 let rect = Rect::from_center_size(
                     ui.cursor().left_center() + vec2(10.0, 0.0),
                     vec2(16.0, 16.0),
                 );
-                let start = t * 6.0;
+                let start = crate::ui::anim::phase(app.time, 6.0, 0.0);
                 let painter = ui.painter();
                 let pts: Vec<_> = (0..=24)
                     .map(|i| {

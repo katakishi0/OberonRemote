@@ -216,30 +216,20 @@ fn hero(app: &mut App, ui: &mut Ui) {
                         .color(if running { p.ok } else { p.faint }),
                     );
                 });
-                ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new(lang.pick("Porta", "Port"))
-                            .font(fonts::medium(12.5))
-                            .color(p.faint),
-                    );
-                    let mut port = app.settings.port as i32;
-                    let resp = ui.add(
-                        egui::DragValue::new(&mut port)
-                            .range(1..=65535)
-                            .speed(1)
-                            .custom_formatter(|n, _| format!("{}", n as u16)),
-                    );
-                    if resp.changed() {
-                        app.settings.port = port as u16;
-                        app.mark_dirty();
-                        if app.is_running() {
-                            app.stop_server();
-                            app.start_server();
-                        }
+                    if button_sized(
+                        ui,
+                        &p,
+                        lang.pick("Configurações de rede", "Network settings"),
+                        Some(Icon::Wifi),
+                        ButtonKind::Secondary,
+                        Some(218.0),
+                        true,
+                    )
+                    .clicked()
+                    {
+                        app.set_page(Page::Network);
                     }
-                    ui.add_space(12.0);
-                    bind_ip_picker(app, ui);
                 });
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {

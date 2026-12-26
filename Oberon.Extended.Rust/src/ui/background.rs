@@ -2,6 +2,7 @@
 
 use egui::{pos2, vec2, Color32, CornerRadius, Painter, Rect, Shape, Stroke, Ui};
 
+use super::anim;
 use super::theme::Palette;
 use crate::core::settings::BackgroundStyle;
 
@@ -106,9 +107,11 @@ fn paint_rect(
 
 fn ambient(painter: &Painter, rect: Rect, p: &Palette, t: f64, strength: f32, speed: f32) {
     let travel = speed;
+    let a_x = anim::phase(t, 0.05 * travel as f64, 0.0).sin();
+    let a_y = anim::phase(t, 0.07 * travel as f64, 0.0).cos();
     let a = pos2(
-        rect.left() + rect.width() * (0.78 + (t * 0.05 * travel as f64).sin() as f32 * 0.06),
-        rect.top() + rect.height() * (0.12 + (t * 0.07 * travel as f64).cos() as f32 * 0.05),
+        rect.left() + rect.width() * (0.78 + a_x * 0.06),
+        rect.top() + rect.height() * (0.12 + a_y * 0.05),
     );
     blob(
         painter,
@@ -117,9 +120,11 @@ fn ambient(painter: &Painter, rect: Rect, p: &Palette, t: f64, strength: f32, sp
         p.glow_b,
         strength,
     );
+    let b_x = anim::phase(t, 0.04 * travel as f64, 2.0).sin();
+    let b_y = anim::phase(t, 0.06 * travel as f64, 0.0).cos();
     let b = pos2(
-        rect.left() + rect.width() * (0.35 + (t * 0.04 * travel as f64 + 2.0).sin() as f32 * 0.08),
-        rect.top() + rect.height() * (0.95 + (t * 0.06 * travel as f64).cos() as f32 * 0.04),
+        rect.left() + rect.width() * (0.35 + b_x * 0.08),
+        rect.top() + rect.height() * (0.95 + b_y * 0.04),
     );
     blob(
         painter,
@@ -130,11 +135,14 @@ fn ambient(painter: &Painter, rect: Rect, p: &Palette, t: f64, strength: f32, sp
     );
     let max = rect.width().max(rect.height());
     for (i, color) in [p.accent, p.glow_a, p.glow_b].into_iter().enumerate() {
-        let phase = t * (0.12 + i as f64 * 0.035) * speed as f64 + i as f64 * 2.1;
+        let rate = (0.12 + i as f64 * 0.035) * speed as f64;
+        let offset = i as f64 * 2.1;
+        let phase = anim::phase(t, rate, offset);
+        let bob_phase = anim::phase(t, rate * 1.7, offset * 1.7);
         let center = pos2(
-            rect.left() + rect.width() * (0.18 + (phase.sin() as f32 * 0.5 + 0.5) * 0.64),
-            rect.top() + rect.height() * (0.18 + (phase.cos() as f32 * 0.5 + 0.5) * 0.64),
-        ) + vec2(0.0, (phase * 1.7).sin() as f32 * 8.0);
+            rect.left() + rect.width() * (0.18 + (phase.sin() * 0.5 + 0.5) * 0.64),
+            rect.top() + rect.height() * (0.18 + (phase.cos() * 0.5 + 0.5) * 0.64),
+        ) + vec2(0.0, bob_phase.sin() * 8.0);
         orb(
             painter,
             center,
@@ -162,7 +170,7 @@ fn xmb(painter: &Painter, rect: Rect, p: &Palette, t: f64, speed: f32) {
     };
     let height = rect.height().max(1.0);
     for band in 0..7 {
-        let phase = t * 0.14 * speed as f64 + band as f64 * 0.42;
+        let phase = anim::phase(t, 0.14 * speed as f64, band as f64 * 0.42) as f64;
         let center_y = 0.30 + band as f32 * 0.075;
         let mut points = Vec::with_capacity(81);
         for step in 0..=80 {
@@ -192,7 +200,7 @@ fn xmb(painter: &Painter, rect: Rect, p: &Palette, t: f64, speed: f32) {
     }
     let glow = pos2(
         rect.left() + rect.width() * 0.74,
-        rect.top() + height * (0.40 + (t * 0.10 * speed as f64).sin() as f32 * 0.05),
+        rect.top() + height * (0.40 + anim::phase(t, 0.10 * speed as f64, 0.0).sin() * 0.05),
     );
     painter.circle_filled(glow, height * 0.34, Palette::with_alpha(colors[1], 0.035));
 }
@@ -224,7 +232,7 @@ fn orbit(painter: &Painter, rect: Rect, p: &Palette, t: f64, speed: f32) {
                 Palette::with_alpha(color, if p.light { 0.18 } else { 0.22 }),
             ),
         ));
-        let angle = (t * (0.22 + i as f64 * 0.08) * speed as f64) as f32 + i as f32 * 1.9;
+        let angle = anim::phase(t, (0.22 + i as f64 * 0.08) * speed as f64, i as f64 * 1.9);
         let planet = pos2(center.x + angle.cos() * rx, center.y + angle.sin() * ry);
         painter.circle_filled(planet, 4.0 + i as f32, Palette::with_alpha(color, 0.82));
         painter.circle_filled(
@@ -239,13 +247,17 @@ fn particles(painter: &Painter, rect: Rect, p: &Palette, t: f64, speed: f32) {
     let colors = [p.accent, p.glow_a, p.glow_b];
     for i in 0..34 {
         let seed = i as f32;
-        let phase = t * (0.13 + (i % 5) as f64 * 0.025) * speed as f64 + seed as f64 * 1.73;
+        let phase = anim::phase(
+            t,
+            (0.13 + (i % 5) as f64 * 0.025) * speed as f64,
+            seed as f64 * 1.73,
+        );
         let base_x = (seed * 0.618_034).fract();
         let base_y = (seed * 0.381_966 + 0.17).fract();
-        let x = rect.left() + rect.width() * (base_x + phase.sin() as f32 * 0.025).rem_euclid(1.0);
-        let y = rect.top() + rect.height() * (base_y + phase.cos() as f32 * 0.035).rem_euclid(1.0);
+        let x = rect.left() + rect.width() * (base_x + phase.sin() * 0.025).rem_euclid(1.0);
+        let y = rect.top() + rect.height() * (base_y + phase.cos() * 0.035).rem_euclid(1.0);
         let radius = 1.5 + (i % 4) as f32 * 0.8;
-        let alpha = 0.15 + (phase.sin() as f32 * 0.5 + 0.5) * 0.24;
+        let alpha = 0.15 + (phase.sin() * 0.5 + 0.5) * 0.24;
         let color = colors[i % colors.len()];
         painter.circle_filled(pos2(x, y), radius, Palette::with_alpha(color, alpha));
         if i % 7 == 0 {

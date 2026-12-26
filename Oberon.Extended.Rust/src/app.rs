@@ -24,6 +24,7 @@ use crate::ui::{self, toasts::Toast, widgets::PadVisual};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Page {
     Home,
+    Network,
     Controllers,
     Experimental,
     Settings,
@@ -33,8 +34,9 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 7] = [
+    pub const ALL: [Page; 8] = [
         Page::Home,
+        Page::Network,
         Page::Controllers,
         Page::Experimental,
         Page::Settings,
@@ -46,6 +48,7 @@ impl Page {
     pub fn label(self, lang: Lang) -> &'static str {
         match self {
             Page::Home => lang.pick("Início", "Home"),
+            Page::Network => lang.pick("Rede", "Network"),
             Page::Controllers => lang.pick("Controles", "Controllers"),
             Page::Experimental => lang.pick("Experimental", "Experimental"),
             Page::Settings => lang.pick("Configurações", "Settings"),
@@ -58,6 +61,7 @@ impl Page {
     pub fn icon(self) -> Icon {
         match self {
             Page::Home => Icon::Home,
+            Page::Network => Icon::Wifi,
             Page::Controllers => Icon::Gamepad,
             Page::Experimental => Icon::Keyboard,
             Page::Settings => Icon::Sliders,
@@ -70,6 +74,7 @@ impl Page {
     pub fn parse(name: &str) -> Option<Page> {
         Some(match name.to_ascii_lowercase().as_str() {
             "home" | "inicio" | "início" => Page::Home,
+            "network" | "rede" => Page::Network,
             "controllers" | "controles" => Page::Controllers,
             "experimental" => Page::Experimental,
             "settings" | "configuracoes" | "configurações" => Page::Settings,
@@ -162,6 +167,9 @@ pub struct App {
     pub rebinding: Option<&'static str>,
     pub update_rx: Option<std::sync::mpsc::Receiver<UpdateResult>>,
     pub update: Option<Result<UpdateResult, ()>>,
+    pub auto_update_in_flight: bool,
+    pub auto_update_cancelled: bool,
+    pub update_restart_requested: bool,
     pub copied: Option<(String, f64)>,
     pub smooth: PadSmooth,
     pub rate: RateMeter,
@@ -232,6 +240,9 @@ impl App {
             rebinding: None,
             update_rx: None,
             update: None,
+            auto_update_in_flight: false,
+            auto_update_cancelled: false,
+            update_restart_requested: false,
             copied: None,
             smooth: PadSmooth::default(),
             rate: RateMeter::new(),
@@ -562,6 +573,18 @@ impl App {
         if self.update_rx.is_none() {
             self.update_rx = Some(crate::core::update::check_async(
                 self.settings.lang == Lang::Pt,
+                false,
+            ));
+        }
+    }
+
+    pub fn check_updates_auto(&mut self) {
+        if self.update_rx.is_none() && self.settings.auto_update && !self.demo {
+            self.auto_update_in_flight = true;
+            self.auto_update_cancelled = false;
+            self.update_rx = Some(crate::core::update::check_async(
+                self.settings.lang == Lang::Pt,
+                true,
             ));
         }
     }
@@ -612,7 +635,7 @@ impl App {
             ui,
             &p,
             self.time,
-            self.settings.reduce_motion,
+            self.settings.reduce_motion || !self.settings.animations,
             self.settings.theme == ThemeId::XboxGreen,
             self.settings.background_style,
         );
@@ -760,6 +783,7 @@ pub fn window_icon() -> Option<egui::IconData> {
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if !self.demo
+            && !self.update_restart_requested
             && self.settings.minimize_on_close
             && ctx.input(|i| i.viewport().close_requested())
         {
@@ -782,6 +806,9 @@ impl eframe::App for App {
             if self.settings.autostart_server {
                 self.start_server();
             }
+            if self.settings.auto_update && !self.demo {
+                self.check_updates_auto();
+            }
         }
         if self.time - self.ips_at > 5.0 {
             self.ips_at = self.time;
@@ -797,6 +824,28 @@ impl eframe::App for App {
         if let Some(rx) = self.update_rx.as_ref() {
             match rx.try_recv() {
                 Ok(result) => {
+                    let mut result = result;
+                    if let Some(staged) = result.staged_executable.take() {
+                        if self.settings.auto_update && !self.auto_update_cancelled && !self.demo {
+                            match crate::core::update::launch_staged_update(&staged) {
+                                Ok(()) => {
+                                    self.update_restart_requested = true;
+                                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                                }
+                                Err(error) => {
+                                    let _ = std::fs::remove_file(staged);
+                                    result.status_pt = format!("Pacote verificado, mas não foi possível reiniciar: {error}");
+                                    result.status_en = format!("Package verified, but restart could not be started: {error}");
+                                }
+                            }
+                        } else {
+                            let _ = std::fs::remove_file(staged);
+                            result.status_pt =
+                                "Atualização cancelada porque a opção foi desativada.".into();
+                            result.status_en =
+                                "Update canceled because the option was turned off.".into();
+                        }
+                    }
                     let pt = self.settings.lang == Lang::Pt;
                     let text = if pt {
                         result.status_pt.clone()
@@ -806,11 +855,22 @@ impl eframe::App for App {
                     self.rt
                         .logs
                         .push(crate::core::LogLevel::Info, format!("Atualizações: {text}"));
+                    let retry_auto = self.auto_update_in_flight
+                        && self.auto_update_cancelled
+                        && self.settings.auto_update
+                        && !self.demo;
+                    self.auto_update_in_flight = false;
+                    self.auto_update_cancelled = false;
                     self.update = Some(Ok(result));
                     self.update_rx = None;
+                    if retry_auto {
+                        self.check_updates_auto();
+                    }
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     self.update_rx = None;
+                    self.auto_update_in_flight = false;
+                    self.auto_update_cancelled = false;
                     self.update = Some(Err(()));
                 }
                 Err(_) => {}

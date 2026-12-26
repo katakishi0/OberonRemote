@@ -173,6 +173,7 @@ pub struct Settings {
     pub show_logs_home: bool,
     pub reduce_motion: bool,
     pub minimize_on_close: bool,
+    pub auto_update: bool,
     /// 0.20–0.70; higher values let more of the animated backdrop show through.
     pub card_transparency: f32,
     /// 0.20–0.70; independent opacity control for toast notifications.
@@ -209,6 +210,7 @@ impl Default for Settings {
             show_logs_home: true,
             reduce_motion: false,
             minimize_on_close: false,
+            auto_update: true,
             card_transparency: 0.45,
             toast_transparency: 0.55,
         }
@@ -216,6 +218,30 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Applies conservative operational defaults without changing language,
+    /// appearance, animation, or accessibility preferences.
+    pub fn apply_recommended(&mut self) {
+        self.bind_ip = "0.0.0.0".into();
+        self.port = DEFAULT_PORT;
+        self.autostart_server = true;
+        self.poll_hz = 120;
+        self.deadzone = 0.10;
+        self.sensitivity = 1.0;
+        self.swap_ab = false;
+        self.swap_xy = false;
+        self.invert_left_y = false;
+        self.invert_right_y = false;
+        self.vibration = true;
+        self.turbo_a = false;
+        self.turbo_b = false;
+        self.turbo_hz = 8;
+        self.virtual_enabled = false;
+        self.mouse_aim = false;
+        self.xbox_mode = XboxMode::Auto;
+        self.background_xinput = true;
+        self.auto_update = true;
+    }
+
     pub fn input_options(&self) -> InputOptions {
         InputOptions {
             poll_hz: self.poll_hz,
@@ -306,6 +332,7 @@ mod tests {
         assert_eq!(partial.toast_transparency, 0.55);
         assert_eq!(partial.background_style, BackgroundStyle::Ambient);
         assert!(!partial.minimize_on_close);
+        assert!(partial.auto_update);
         let disabled: Settings = serde_json::from_str(r#"{"background_xinput":false}"#).unwrap();
         assert!(!disabled.background_xinput);
     }
@@ -334,5 +361,35 @@ mod tests {
         assert_eq!(s, back);
         assert_eq!(BackgroundStyle::parse("XMB"), Some(BackgroundStyle::Xmb));
         assert_eq!(BackgroundStyle::parse("off"), Some(BackgroundStyle::Static));
+    }
+
+    #[test]
+    fn recommended_profile_preserves_appearance_and_accessibility() {
+        let mut settings = Settings {
+            lang: Lang::En,
+            theme: ThemeId::Frost,
+            accent: Some([20, 30, 40]),
+            background_style: BackgroundStyle::Xmb,
+            animations: false,
+            reduce_motion: true,
+            minimize_on_close: true,
+            port: 39000,
+            turbo_a: true,
+            auto_update: false,
+            ..Default::default()
+        };
+        settings.apply_recommended();
+        assert_eq!(settings.port, DEFAULT_PORT);
+        assert!(settings.autostart_server);
+        assert_eq!(settings.poll_hz, 120);
+        assert!(!settings.turbo_a);
+        assert!(settings.auto_update);
+        assert_eq!(settings.lang, Lang::En);
+        assert_eq!(settings.theme, ThemeId::Frost);
+        assert_eq!(settings.accent, Some([20, 30, 40]));
+        assert_eq!(settings.background_style, BackgroundStyle::Xmb);
+        assert!(!settings.animations);
+        assert!(settings.reduce_motion);
+        assert!(settings.minimize_on_close);
     }
 }

@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.4.0] - 2026-12-26
+
+### Added
+- Added a dedicated Network page for the listening port, network interface, server status and startup controls; Home → Advanced links to the page.
+- Added clickable information popovers for technical settings and a Recommended profile that preserves visual and accessibility preferences.
+- Added an independent background-animation toggle and bounded periodic animation phases for long-running sessions.
+- Added stable-release automatic updates for Linux and Windows x64, with semantic-version checks, cancellation and SHA-256 digest validation before staging the executable.
+
+### Improved
+- The updater ignores draft and prerelease releases, extracts only the compatible portable executable, and does not request elevated privileges.
+- Animation controls continue to respect reduced-motion preferences.
+
+### Validation
+- 23 unit tests and 8 protocol integration tests pass; formatting, strict Clippy, Linux x64 and Windows x64 release builds passed locally.
+- The `v1.4.0` tag triggers GitHub Actions validation and packaging for Linux x64 and Windows x64.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

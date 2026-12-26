@@ -20,7 +20,7 @@ Options:
   -h, --help              Show this help
   -V, --version           Show version
       --demo              Demo mode: simulated controllers, settings are not saved
-      --page <name>       Start on a page (home, controllers, experimental, settings, logs, help, about)
+      --page <name>       Start on a page (home, network, controllers, experimental, settings, logs, help, about)
       --lang <pt|en>      Override interface language
       --theme <id>        Override theme (xbox, midnight, obsidian, ember, frost)
       --background-style <id>  Preview background: ambient, xmb, orbit, particles, static

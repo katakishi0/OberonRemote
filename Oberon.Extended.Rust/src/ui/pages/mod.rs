@@ -15,6 +15,7 @@ use crate::app::{App, Page};
 pub fn show(app: &mut App, ui: &mut Ui, page: Page) {
     match page {
         Page::Home => home::show(app, ui),
+        Page::Network => settings::show_network(app, ui),
         Page::Controllers => controllers::show(app, ui),
         Page::Experimental => experimental::show(app, ui),
         Page::Settings => settings::show(app, ui),

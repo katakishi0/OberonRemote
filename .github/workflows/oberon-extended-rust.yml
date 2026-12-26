@@ -20,7 +20,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   PROJECT: Oberon.Extended.Rust
-  VERSION: 1.3.0
+  VERSION: 1.4.0
 
 jobs:
   linux:
@@ -156,7 +156,7 @@ jobs:
           if ($help -notmatch '--demo') { throw '--help did not list --demo' }
           $ver = & .\Oberon.Extended.exe --version 2>&1 | Out-String
           $ver | Write-Host
-          if ($ver -notmatch '1\.3\.0') { throw '--version did not report 1.3.0' }
+          if ($ver -notmatch '1\.4\.0') { throw '--version did not report 1.4.0' }
 
       - name: Create portable ZIP
         shell: pwsh
@@ -216,20 +216,25 @@ jobs:
       - name: Upload assets
         uses: softprops/action-gh-release@v2
         with:
-          name: Oberon Extended Rust v1.3.0
+          name: Oberon Extended Rust v1.4.0
           generate_release_notes: false
           body: |
             ## Added
-            - Five selectable backgrounds: Ambient, PS3 XMB-inspired waves, Orbits, Particles, and Static, with a settings preview.
-            - Optional “Minimize instead of close” behavior that keeps the app and server running while the window is minimized.
+            - A dedicated Network page groups the listening port, interface, server state and startup controls; Home → Advanced links directly to it.
+            - Clickable information popovers explain technical settings, and the Recommended profile preserves visual and accessibility preferences.
+            - Background animation can be toggled independently; periodic animation phases stay bounded during long uptimes.
+            - Stable-release automatic updates for Linux and Windows x64 validate the selected package's SHA-256 digest before staging the executable.
 
-            ## Changed
-            - Simplified Home for first-time users: the connection address remains easy to find and copy, while technical server details move under Advanced.
-            - Expanding or collapsing Advanced only changes visibility; it does not start or stop the server. Existing automatic server startup remains enabled by default.
+            ## Improved
+            - The updater uses semantic-version comparisons, ignores draft/prerelease releases, supports cancellation, and does not elevate privileges.
+            - Background settings and reduced-motion behavior remain respected by the animation controls.
+
+            ## Integrity note
+            - The checksum is supplied by the GitHub Releases API. It detects mismatches but is not an independent signature.
 
             ## Validation
-            - Formatting, strict Clippy, 17 unit tests, 8 protocol integration tests, and a local Linux release build passed.
-            - This tag runs GitHub Actions checks and builds release packages for Linux x64 and Windows x64.
+            - 23 unit tests and 8 protocol integration tests pass; formatting, strict Clippy, Linux x64 and Windows x64 release builds passed locally.
+            - This tag runs GitHub Actions checks and builds Linux x64 and Windows x64 release packages.
           files: |
             release-assets/Oberon_Extended_Rust_Portable_Windows_x64.zip
             release-assets/Oberon_Extended_Rust_Setup_Windows_x64.exe

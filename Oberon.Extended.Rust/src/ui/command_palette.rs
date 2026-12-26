@@ -51,6 +51,7 @@ fn commands(app: &App) -> Vec<Command> {
             detail: lang.pick("Abrir página", "Open page").to_string(),
             keywords: match page {
                 Page::Home => "home inicio dashboard",
+                Page::Network => "network rede servidor porta wifi",
                 Page::Controllers => "controllers controles gamepad joystick",
                 Page::Experimental => "experimental keyboard mouse virtual",
                 Page::Settings => "settings configuracoes preferences",
